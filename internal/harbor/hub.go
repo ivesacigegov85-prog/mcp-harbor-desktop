@@ -47,15 +47,17 @@ type Status struct {
 	Missing         []string `json:"missing,omitempty"`
 }
 type View struct {
-	Version   string            `json:"version"`
-	Platform  string            `json:"platform"`
-	Active    string            `json:"active"`
-	Prefs     Preferences       `json:"prefs"`
-	Profiles  []Profile         `json:"profiles"`
-	Snapshots []Snapshot        `json:"snapshots"`
-	Servers   []Server          `json:"servers"`
-	Stats     map[string]Status `json:"stats"`
-	Events    []Event           `json:"events"`
+	SavedSearches   []string          `json:"savedSearches,omitempty"`
+	AssistantKeySet bool              `json:"assistantKeySet"`
+	Version         string            `json:"version"`
+	Platform        string            `json:"platform"`
+	Active          string            `json:"active"`
+	Prefs           Preferences       `json:"prefs"`
+	Profiles        []Profile         `json:"profiles"`
+	Snapshots       []Snapshot        `json:"snapshots"`
+	Servers         []Server          `json:"servers"`
+	Stats           map[string]Status `json:"stats"`
+	Events          []Event           `json:"events"`
 }
 
 func Open() (*Hub, error) {
@@ -115,7 +117,7 @@ func (h *Hub) commit(next *Database) error {
 func (h *Hub) View() (View, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	result := View{Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
+	result := View{SavedSearches: slices.Clone(h.d.SavedSearches[h.d.Active]), AssistantKeySet: h.d.AssistantKeys[h.d.Active] != "", Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
 	for _, p := range h.d.Profiles {
 		p.Servers = nil
 		if p.ID != h.d.Active {

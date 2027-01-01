@@ -19,7 +19,7 @@ import (
 
 const (
 	Product = "MCP Harbor Desktop"
-	Version = "1.0.0"
+	Version = "1.1.0"
 	MaxFile = 4 << 20
 )
 
@@ -106,12 +106,14 @@ type Preferences struct {
 	Tray     bool   `json:"tray"`
 }
 type Database struct {
-	Revision  int               `json:"revision"`
-	Active    string            `json:"active"`
-	Profiles  []Profile         `json:"profiles"`
-	Snapshots []Snapshot        `json:"snapshots"`
-	Verified  map[string][]Good `json:"verified"`
-	Prefs     Preferences       `json:"prefs"`
+	SavedSearches map[string][]string `json:"savedSearches,omitempty"`
+	AssistantKeys map[string]string   `json:"assistantKeys,omitempty"` // profile-scoped, encrypted at rest, never in View or Migration
+	Revision      int                 `json:"revision"`
+	Active        string              `json:"active"`
+	Profiles      []Profile           `json:"profiles"`
+	Snapshots     []Snapshot          `json:"snapshots"`
+	Verified      map[string][]Good   `json:"verified"`
+	Prefs         Preferences         `json:"prefs"`
 }
 
 func initial() Database {

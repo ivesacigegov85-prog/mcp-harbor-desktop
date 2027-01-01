@@ -1,0 +1,10 @@
+MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe 2ff240d152d5c3deabab6f668003eee8a01bb1c8f3618ed0b24c9b3cedf65e88
+MCP-Harbor-Desktop-1.0.0-windows-x64-portable.zip 12c324a823ca0041c0e9c841c7a8abb0a1c8cc806ff9b11f232221f1c6168968
+Hosted build, unpacked Harbor.exe SHA-256 b9403671e97d4ee2c40af426fb89dcf1ca9d77c634c39a99aad6fede18586e75
+Local desktop build, Harbor.exe SHA-256 f6d2870b399c5ee167eb46300208a5f2ac5ceaf7195c3ec87df62f85a33a5f56
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified

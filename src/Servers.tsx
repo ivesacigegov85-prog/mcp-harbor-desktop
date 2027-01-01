@@ -205,7 +205,7 @@ function Resources() {
   )
 }
 export function Overview() {
-  const { t, view, edit, navigate, doctor, doctorBusy, downloads } = useApp()
+  const { t, view, edit, navigate, doctor, doctorBusy, downloads, ask } = useApp()
   const states = Object.values(view.stats)
   const stats = [
     {
@@ -250,6 +250,23 @@ export function Overview() {
           {t('添加服务', 'Add server')}
         </Btn>
       </Heading>
+      {list.length === 1 && list[0].builtin === 'toolbox' && !view.stats[list[0].id].checked && (
+        <div className="first-tip">
+          <div>
+            <b>{t('第一次使用？试试内置工具', 'New here? Try a built-in tool')}</b>
+            <p>
+              {t(
+                '免登录、免安装。先核对参数，再让助手统计一段文字。',
+                'No account or downloads. Preview a text count, then approve the call.',
+              )}
+            </p>
+          </div>
+          <Btn onClick={() => ask(t('统计字数：你好 Harbor', 'Count words: Hello Harbor'))}>
+            {t('试用助手', 'Try assistant')}
+            <ArrowRight />
+          </Btn>
+        </div>
+      )}
       <div className="stats">
         {stats.map(({ title, value, Icon, key, color }) => (
           <button

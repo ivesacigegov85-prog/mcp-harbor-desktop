@@ -96,6 +96,8 @@ export interface Snapshot extends Profile {
 }
 export type Change = { key: string; before?: Server; after?: Server; secretsChanged: boolean }
 export type View = {
+  savedSearches?: string[]
+  assistantKeySet: boolean
   version: string
   platform: string
   active: string

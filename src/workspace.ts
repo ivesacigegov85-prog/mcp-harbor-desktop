@@ -23,7 +23,15 @@ export interface Editor {
   requiredArgs?: number
 }
 export type Action = 'start' | 'restart' | 'stop' | 'check' | 'remove' | 'rollback'
+export type RouteHint = {
+  query?: string
+  tab?: 'saved' | 'local'
+  clients?: string[]
+  task?: 'export' | 'import' | 'backups'
+}
 export interface AppState {
+  hint?: RouteHint
+  ask: (draft?: string) => void
   t: Translate
   view: View
   page: Page
@@ -32,7 +40,7 @@ export interface AppState {
   doctorBusy: boolean
   focus: string
   setFocus: (id: string) => void
-  navigate: (page: Page, id?: string) => void
+  navigate: (page: Page, id?: string, hint?: RouteHint) => void
   notify: (text: string, bad?: boolean) => void
   error: (e: unknown) => void
   confirm: (data: Callout) => Promise<boolean>

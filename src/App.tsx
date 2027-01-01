@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback, type ReactNode } from 'react'
 import {
+  Sparkles,
   LayoutDashboard,
   Compass,
   Server,
@@ -39,6 +40,8 @@ import { type Action, type Editor, type AppState, type Callout } from './workspa
 import { Context, IconBtn, logo, Modal, ServerName, Btn, Confirm, Spinner, Info } from './ui'
 import { problem, translate } from './i18n'
 import { Overview, Servers } from './Servers'
+import { Assistant } from './Assistant'
+import type { RouteHint } from './workspace'
 import { Discover } from './Discover'
 import { Playground } from './Playground'
 import { Clients } from './Clients'
@@ -68,6 +71,9 @@ const screens: Record<Page, () => ReactNode> = {
 }
 
 export function App() {
+  const [assistant, setAssistant] = useState<string>()
+  const [hint, setHint] = useState<RouteHint>()
+  const [visit, setVisit] = useState(0)
   const [view, setView] = useState<View>()
   const [page, setPage] = useState<Page>('overview'),
     [focus, setFocus] = useState('')
@@ -115,6 +121,8 @@ export function App() {
       if (lastActive.current !== state.active) {
         lastActive.current = state.active
         setSamples([])
+        setHint(undefined)
+        setAssistant(undefined)
         setReport(undefined)
         setFocus('')
         lastSample.current = 0
@@ -172,6 +180,10 @@ export function App() {
       }
       if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return
       const k = e.key.toLowerCase()
+      if (k === 'i') {
+        e.preventDefault()
+        setAssistant('')
+      }
       if (k === 'j') {
         e.preventDefault()
         transfers.show()
@@ -188,11 +200,13 @@ export function App() {
       if (k === ',') {
         e.preventDefault()
         setFocus('')
+        setHint(undefined)
         setPage('settings')
       }
       if (/^[1-8]$/.test(k)) {
         e.preventDefault()
         setFocus('')
+        setHint(undefined)
         setPage(sections[Number(k) - 1][0])
       }
     }
@@ -219,7 +233,9 @@ export function App() {
       </div>
     )
   const active = view.profiles.find((x) => x.id === view.active)!
-  const navigate = (p: Page, id = '') => {
+  const navigate = (p: Page, id = '', next?: RouteHint) => {
+    setHint(next)
+    if (next || hint || (p === page && id !== focus)) setVisit((x) => x + 1)
     setToast(undefined)
     setFocus(id)
     setPage(p)
@@ -392,6 +408,8 @@ export function App() {
     }
   }
   const ctx: AppState = {
+    hint,
+    ask: (draft = '') => setAssistant(draft),
     t,
     view,
     page,
@@ -514,6 +532,19 @@ export function App() {
               {t('搜索服务与页面', 'Search servers & pages')}
               <kbd>{view.platform.startsWith('darwin') ? '⌘ K' : 'Ctrl K'}</kbd>
             </button>
+            <Btn
+              className="assistant-open"
+              aria-label={t('AI 助手', 'AI assistant')}
+              title={
+                t('AI 助手', 'AI assistant') +
+                ' · ' +
+                (view.platform.startsWith('darwin') ? '⌘ I' : 'Ctrl I')
+              }
+              onClick={() => setAssistant('')}
+            >
+              <Sparkles />
+              <span>{t('AI 助手', 'Ask Harbor')}</span>
+            </Btn>
             <TransfersButton center={transfers} />
             <IconBtn
               label={t('Switch to English', '切换到中文')}
@@ -529,12 +560,15 @@ export function App() {
             </IconBtn>
           </header>
           <main ref={scroll}>
-            <div className="container-inner" key={page + view.active}>
+            <div className="container-inner" key={page + view.active + visit}>
               {offline && <Info warn>{problem(offline, t)}</Info>}
               <Current />
             </div>
           </main>
         </div>
+        {assistant !== undefined && (
+          <Assistant key={view.active} draft={assistant} close={() => setAssistant(undefined)} />
+        )}
         {transfers.open && <Downloads center={transfers} />}
         {editor && <ServerEditor data={editor} close={() => setEditor(undefined)} />}
         {searchOpen && (
