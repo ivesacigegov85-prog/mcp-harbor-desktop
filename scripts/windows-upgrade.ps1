@@ -1,0 +1,49 @@
+# An actual per-user installation needs a disposable Windows account. Never
+# register, replace, or remove a program on a developer's computer.
+param([string]$Previous)
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+    throw 'Run this check only on an ephemeral GitHub-hosted Windows VM.'
+}
+$version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+$package = @(Get-ChildItem -Path "release/MCP-Harbor-Desktop-$version-windows-*-setup.exe" -File)
+if ($package.Count -ne 1) { throw 'Expected one distribution for this host' }
+$setup = $package[0].FullName
+$registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\io.mcpharbor.desktop'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'MCP Harbor Desktop.lnk'
+$target = Join-Path $env:RUNNER_TEMP "Harbor 安装 $([Guid]::NewGuid().ToString('N'))"
+$exe = Join-Path $target 'Harbor.exe'
+$remove = Join-Path $target 'Uninstall.exe'
+$keep = Join-Path $target 'preserve.txt'
+if ((Test-Path -LiteralPath $registry) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $target)) {throw 'Refusing to change existing state'}
+function Invoke-HarborSetup([string]$Path, [string[]]$Options) {
+    $proc = Start-Process -FilePath $Path -ArgumentList $Options -PassThru -Wait -WindowStyle Hidden
+    if ($proc.ExitCode -ne 0) { throw "Installer failed with code $($proc.ExitCode)" }
+}
+function Assert-HarborInstallation([string]$Expected) {
+    $entry = Get-ItemProperty -LiteralPath $registry
+    if ($entry.InstallLocation -ne $target -or $entry.DisplayVersion -ne $Expected) {throw 'Unexpected version or install location'}
+    if (!(Test-Path -LiteralPath $shortcut -PathType Leaf) -or !(Test-Path -LiteralPath $exe -PathType Leaf)) {throw 'Missing Start menu entry or application'}
+    if ($entry.UninstallString -ne ('"' + $remove + '"')) {throw 'Wrong uninstall command'}
+}
+$initial = $setup
+$firstVersion = $version
+if ($Previous) {
+    if ((Get-FileHash -LiteralPath $Previous -Algorithm SHA256).Hash -ne '61ACFE3BB17C8E4F60590FEA23462DEEC992EB7779EB7DEC9A82F2E3CB352887') {throw 'Prior preview installer digest mismatch'}
+    $initial = (Resolve-Path -LiteralPath $Previous).Path
+    $firstVersion = '0.3.0'
+}
+Invoke-HarborSetup $initial @('/S',"/D=$target")
+Assert-HarborInstallation $firstVersion
+Set-Content -LiteralPath $keep -Value 'untouched' -NoNewline
+Invoke-HarborSetup $setup @('/S')
+Assert-HarborInstallation $version
+if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath 'build/Harbor.exe').Hash) {throw 'Upgraded payload mismatch'}
+node scripts/smoke.mjs $exe
+if ($LASTEXITCODE) { throw 'Updated installation failed protocol test' }
+Invoke-HarborSetup $remove @('/S')
+if ((Test-Path -LiteralPath $registry) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $remove)) {
+  throw 'Per-user uninstall left a program file, shortcut, or registration'
+}
+if ((Get-Content -LiteralPath $keep -Raw) -ne 'untouched') {throw 'Unrelated file was modified'}
+Write-Output "Per-user $firstVersion to $version, Start menu, registry, protocol and uninstall verified"

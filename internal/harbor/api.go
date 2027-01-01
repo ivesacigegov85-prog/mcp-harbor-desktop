@@ -130,6 +130,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return h.Prepare(ctx, r.Server)
 	case "install":
 		return h.Install(ctx, r.Token, r.Confirmed)
+	case "cancelInstall":
+		return nil, h.CancelInstall(r.Token)
 	case "updates":
 		return h.Updates(ctx), nil
 	case "doctor":

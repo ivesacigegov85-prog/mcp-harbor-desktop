@@ -159,6 +159,7 @@ func TestManagedEntryAndCleanup(t *testing.T) {
 	}
 }
 func TestApprovalAndInstalledUpdate(t *testing.T) {
+	temporaryRuntimeHome(t)
 	// Use a real offline npm install of a test package authored here. No third-party
 	// scripts, clients or network services are used for this test.
 	if _, e := resolve("npm"); e != nil {

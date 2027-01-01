@@ -31,6 +31,17 @@ test('discovery, wishlist and navigation work offline in both themes', async ({ 
           path: 'build/screens/discover-' + width + (dark ? '-dark' : '') + '.png',
           animations: 'disabled',
         })
+      await page.keyboard.press('Control+j')
+      const dialog = page.getByRole('dialog', { name: '下载与更新' })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole('button', { name: '检查更新' })).toBeDisabled()
+      await expect(dialog.getByText('尚无托管软件包')).toBeVisible()
+      await expect(dialog.locator('.transfer-note')).toBeInViewport({ ratio: 1 })
+      expect(await dialog.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+      if (process.env.HARBOR_CAPTURE && width === 760 && dark)
+        await page.screenshot({ path: 'build/screens/downloads-dark.png' })
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
       if (dark) await btn('切换主题').click()
     }
   }
@@ -41,6 +52,9 @@ test('discovery, wishlist and navigation work offline in both themes', async ({ 
   await expect(page.locator('.search-form input')).toBeVisible()
   await btn('Switch to English').click()
   await expect(btn('Wishlist')).toBeVisible()
+  await btn('Downloads and updates · Ctrl J').click()
+  await expect(page.getByText('No managed packages yet')).toBeVisible()
+  await page.keyboard.press('Escape')
   await btn('Wishlist').click()
   await expect(page.getByText('Your wishlist is empty')).toBeVisible()
   await btn('切换到中文').click()

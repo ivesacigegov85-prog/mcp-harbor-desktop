@@ -15,6 +15,7 @@ import (
 // to the actual built-in MCP toolbox in the Go test binary. npm runs offline
 // with no third-party package, lifecycle script or dependency.
 func TestOfflineLibraryLifecycle(t *testing.T) {
+	temporaryRuntimeHome(t)
 	if _, e := resolve("npm"); e != nil {
 		t.Skip("npm is required for the offline fixture")
 	}

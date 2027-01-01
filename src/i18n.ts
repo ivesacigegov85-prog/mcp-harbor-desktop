@@ -163,6 +163,7 @@ const issues: Record<string, [string, string]> = {
     'Docker 引擎未就绪。请启动 Docker 并检查权限。',
     'Docker is unavailable. Start the engine and verify permissions.',
   ],
+  cancelled: ['安装已取消，原配置已保留。', 'Installation canceled. Existing settings preserved.'],
   installFailed: [
     '安装未完成。检查网络、运行时、平台支持和包入口。原配置已保留。',
     'Install failed. Check network access, runtime, platform and entry point. Previous configuration preserved.',
@@ -201,6 +202,7 @@ const events: Record<string, [string, string]> = {
   detach: ['撤销新增服务', 'Added entries removed'],
   import: ['导入方案', 'Profile imported'],
   install: ['安装服务', 'Package installation'],
+  cancelInstall: ['取消安装', 'Installation canceled'],
   rollback: ['回滚到正常配置', 'Configuration rolled back'],
   tool: ['调用工具', 'Tool call'],
   resource: ['读取资源', 'Resource read'],

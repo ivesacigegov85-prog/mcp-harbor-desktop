@@ -72,6 +72,9 @@ export interface Status {
   rss?: number
   previous?: number
   update?: string
+  updateIssue?: string
+  updateChecked?: number
+  previousVersion?: string
   missing?: string[]
 }
 export interface Event {
