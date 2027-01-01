@@ -1,5 +1,9 @@
 # Release engineering
 
+## Preflight for 1.1
+
+Run `pnpm audit:history` in a full checkout of all branches, then `pnpm audit`, `go mod verify` and `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` on a host with native headers. The read-only hosted audit scans the core Go package. The history check reports pattern matches without printing raw values. Inspect the scope and residual risks in [the review](SECURITY-REVIEW.md). A release archive is a separate deliverable.
+
 ## Reproduce a package
 
 Build on the target operating system. Follow [DEVELOPMENT.md](DEVELOPMENT.md) first. Run the following in a clean checkout with an empty ignored `release` directory.
@@ -34,7 +38,7 @@ Download only artifacts from successful jobs for the same source tree. Check eac
 
 ```sh
 pnpm release:assemble build/native-input
-pnpm release:verify release/1.0.0
+pnpm release:verify release/1.1.0
 ```
 
 The [assembly script](../scripts/release.mjs) requires every expected filename exactly once in its checksum manifest. It rejects links, missing files, malformed or duplicate lines, a dirty source tree and a pre-existing output directory. It produces a ZIP of tracked source, computes `SHA256SUMS.txt`, rechecks the copied files and verifies the complete set. Keep a reviewed copy of the manifest separately. A matching checksum is only as trustworthy as its source. The script does not fetch, sign, tag or publish.

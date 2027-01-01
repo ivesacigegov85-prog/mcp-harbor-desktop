@@ -96,6 +96,7 @@ export interface Snapshot extends Profile {
 }
 export type Change = { key: string; before?: Server; after?: Server; secretsChanged: boolean }
 export type View = {
+  revision: number
   savedSearches?: string[]
   assistantKeySet: boolean
   version: string
@@ -208,6 +209,7 @@ export type Artifact = {
 }
 export type Remote = { type: string; url: string; headers: Field[] }
 export type Listing = {
+  page?: { cached: boolean; fetched: number; source: string }
   name: string
   title: string
   description: string

@@ -29,9 +29,9 @@ function Assert-HarborInstallation([string]$Expected) {
 $initial = $setup
 $firstVersion = $version
 if ($Previous) {
-    if ((Get-FileHash -LiteralPath $Previous -Algorithm SHA256).Hash -ne '2FF240D152D5C3DEABAB6F668003EEE8A01BB1C8F3618ED0B24C9B3CEDF65E88') {throw 'Prior preview installer digest mismatch'}
+    if ((Get-FileHash -LiteralPath $Previous -Algorithm SHA256).Hash -ne '2ACFB08FC18430E7898A79D48726DC72C14917C1D887EB40F9EE98014BB5CB93') {throw 'Prior installer digest mismatch'}
     $initial = (Resolve-Path -LiteralPath $Previous).Path
-    $firstVersion = '1.0.0'
+    $firstVersion = '1.1.0'
 }
 Invoke-HarborSetup $initial @('/S',"/D=$target")
 Assert-HarborInstallation $firstVersion

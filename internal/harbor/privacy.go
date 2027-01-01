@@ -26,6 +26,44 @@ func protectedValues(vars []Variable) []string {
 	return out
 }
 
+// Prevent an accidental paste of a stored secret into free-form search or
+// assistant input, including values from another profile or an older snapshot.
+// Called with the hub lock held. No value or match detail goes to the renderer.
+func (d *Database) includesProtected(inputs ...string) bool {
+	matches := func(values []string) bool {
+		for _, input := range inputs {
+			if input != "" && carriesProtected(input, values) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, k := range d.AssistantKeys {
+		if k != "" && matches([]string{k}) {
+			return true
+		}
+	}
+	server := func(s Server) bool { return len(s.Vars) > 0 && matches(protectedValues(s.Vars)) }
+	for _, p := range d.Profiles {
+		if slices.ContainsFunc(p.Servers, server) {
+			return true
+		}
+	}
+	for _, snapshot := range d.Snapshots {
+		if slices.ContainsFunc(snapshot.Servers, server) {
+			return true
+		}
+	}
+	for _, versions := range d.Verified {
+		for _, version := range versions {
+			if server(version.Server) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func carriesProtected(s string, values []string) bool {
 	for _, v := range values {
 		if s == v || len(v) >= 4 && strings.Contains(s, v) {

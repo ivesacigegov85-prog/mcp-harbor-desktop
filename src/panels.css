@@ -50,6 +50,68 @@
   top: 50px;
   min-width: 194px;
 }
+.finder.modal {
+  width: 565px;
+}
+.finder.modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.finder-input {
+  position: relative;
+  flex: none;
+}
+.finder-input > svg {
+  position: absolute;
+  left: 14px;
+  top: calc(50% - 8px);
+  color: var(--blue);
+}
+.finder-input input[role='combobox'] {
+  padding-left: 41px;
+  min-height: 42px;
+  width: 100%;
+}
+.finder-summary {
+  margin: 13px 3px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.finder .palette {
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 44vh;
+  scrollbar-gutter: stable;
+}
+.finder .palette button {
+  min-height: 39px;
+}
+.finder .palette button[aria-selected='true'] {
+  background: var(--wash);
+  color: var(--blue);
+}
+.finder .palette button > span:last-child {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.finder .palette button > span:last-child svg {
+  width: 14px;
+  opacity: 0.65;
+}
+.finder-hints {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.finder-hints kbd {
+  margin-left: 8px;
+}
 .palette button > :last-child {
   margin-left: auto;
 }
@@ -381,6 +443,67 @@
   gap: 12px;
   padding: 13px 17px;
   flex-wrap: wrap;
+}
+.batch-totals {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+.batch-modal .modal-body,
+.finder .modal-body {
+  gap: 0;
+}
+.finder .palette {
+  flex-shrink: 1;
+}
+.batch-meter {
+  display: flex;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+  margin: 13px 0 12px;
+}
+.batch-meter span {
+  background: var(--good);
+  transition: width 0.15s;
+}
+.batch-meter span + span {
+  background: var(--bad);
+}
+.batch-meter span:last-child {
+  background: var(--faint);
+}
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.batch-row:last-child {
+  border: 0;
+}
+.batch-row h3 {
+  font-size: 14px;
+  font-weight: 580;
+}
+.batch-row > svg {
+  color: var(--muted);
+  flex: none;
+}
+.batch-row.done > svg,
+.batch-row.done small {
+  color: var(--good);
+}
+.batch-row.failed > svg,
+.batch-row.failed small {
+  color: var(--bad);
+}
+.batch-row.working > svg {
+  color: var(--blue);
 }
 .bulk {
   background: var(--wash);

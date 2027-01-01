@@ -40,7 +40,13 @@ export function Clients() {
   const { t, view, focus, hint, confirm, notify, refresh, navigate, error } = useApp()
   const [clients, setClients] = useState<Client[]>([]),
     [backups, setBackups] = useState<Backup[]>()
-  const [selected, setSelected] = useState<string[]>(focus ? [focus] : view.servers.map((s) => s.id)),
+  const [selected, setSelected] = useState<string[]>(() =>
+      hint?.serverIds
+        ? view.servers.filter((s) => hint.serverIds!.includes(s.id)).map((s) => s.id)
+        : focus
+          ? [focus]
+          : view.servers.map((s) => s.id),
+    ),
     [chosen, setChosen] = useState<string[]>(hint?.clients ?? [])
   const [plan, setPlan] = useState<Plan>(),
     [pending, setPending] = useState(false),

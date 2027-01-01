@@ -328,7 +328,7 @@ export function Overview() {
               <Stethoscope /> MCP Doctor
             </h2>
             <p>{t('检测配置，排查连接问题', 'Check setup and connections')}</p>
-            <Btn onClick={doctor} disabled={doctorBusy}>
+            <Btn onClick={() => doctor()} disabled={doctorBusy}>
               {doctorBusy ? <Spinner /> : <Activity />}
               {doctorBusy ? t('诊断中', 'Checking') : t('运行诊断', 'Run diagnostics')}
             </Btn>
@@ -648,7 +648,7 @@ function Row({
   )
 }
 export function Servers() {
-  const { view, t, edit, focus, run, navigate } = useApp()
+  const { view, t, edit, focus, run, navigate, doctor, doctorBusy } = useApp()
   const [query, setQuery] = useState(''),
     [group, setGroup] = useState(''),
     [filter, setFilter] = useState<string>('all'),
@@ -770,9 +770,20 @@ export function Servers() {
             <RefreshCw />
             {t('重启', 'Restart')}
           </Btn>
+          <Btn disabled={doctorBusy} onClick={() => doctor(selected.map((x) => x.id))}>
+            <Stethoscope />
+            {t('诊断所选', 'Diagnose selected')}
+          </Btn>
+          <Btn onClick={() => navigate('clients', '', { serverIds: selected.map((x) => x.id) })}>
+            <Network />
+            {t('应用到客户端', 'Apply to clients')}
+          </Btn>
           <Btn className="red" onClick={() => run('remove', selected)}>
             <Trash2 />
             {t('卸载', 'Remove')}
+          </Btn>
+          <Btn className="link" onClick={() => setPicked([])}>
+            {t('取消选择', 'Clear selection')}
           </Btn>
         </div>
       )}

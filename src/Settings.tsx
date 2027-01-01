@@ -125,7 +125,7 @@ export function Diagnostics() {
             {t('导出报告', 'Export report')}
           </Btn>
         )}
-        <Btn className="primary" onClick={doctor} disabled={doctorBusy}>
+        <Btn className="primary" onClick={() => doctor()} disabled={doctorBusy}>
           {doctorBusy ? <Spinner /> : <Stethoscope />}
           {doctorBusy
             ? t('诊断中…', 'Checking…')
@@ -149,7 +149,7 @@ export function Diagnostics() {
               'Validate each connection and get actionable repairs. No tools are called or client files changed.',
             )}
           </p>
-          <Btn onClick={doctor}>
+          <Btn onClick={() => doctor()}>
             <Activity />
             {t('开始检查', 'Start check')}
           </Btn>
@@ -167,7 +167,12 @@ export function Diagnostics() {
                 <AlertTriangle />
                 {failed} {t('项需处理', 'need attention')}
               </span>
-              <small>{view.platform}</small>
+              <small>
+                {report.results.length !== view.servers.length
+                  ? t('部分服务', 'Selected servers') + ' · '
+                  : ''}
+                {view.platform}
+              </small>
             </div>
             {report.results.map((r) => {
               const s = view.servers.find((x) => x.id === r.id)
@@ -368,7 +373,8 @@ export function Settings() {
     [raw, setRaw] = useState('')
   const [migrate, setMigrate] = useState<Migration>(),
     [diff, setDiff] = useState<Change[]>(),
-    [snapshot, setSnapshot] = useState<Snapshot>()
+    [snapshot, setSnapshot] = useState<Snapshot>(),
+    [previewRevision, setPreviewRevision] = useState<number>()
   const [err, setErr] = useState<unknown>(),
     [busy, setBusy] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
@@ -411,7 +417,8 @@ export function Settings() {
   }
   async function showRestore(s: Snapshot) {
     try {
-      setDiff(await api<Change[]>('restoreSnapshot', { id: s.id }))
+      setDiff(await api<Change[]>('restoreSnapshot', { id: s.id, revision: view.revision }))
+      setPreviewRevision(view.revision)
       setSnapshot(s)
       open('restore')
     } catch (e) {
@@ -435,7 +442,7 @@ export function Settings() {
           await api('import', { input: raw, confirmed: true })
           break
         case 'restore':
-          await api('restoreSnapshot', { id: snapshot?.id, confirmed: true })
+          await api('restoreSnapshot', { id: snapshot?.id, confirmed: true, revision: previewRevision })
           break
       }
       await refresh()

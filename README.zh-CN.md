@@ -14,13 +14,19 @@
 
 把常用的 AI 扩展放在自己的工具库里。从官方 MCP 目录查找服务，加入心愿单，确认后安装，分发到多个客户端。更换电脑时，可以带走配置和心愿单。核心功能免费，采用 [MIT 许可证](LICENSE)。本地管理无需注册 Harbor 账户，也无需中心服务器。
 
-**1.0.0 · [下载 Windows、macOS 或 Linux 版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1-builds)** · [安装与校验](docs/INSTALL.md) · [验证范围](docs/TESTING.md)
+**1.1.0 · [下载 Windows、macOS 或 Linux 版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds)** · [安装与校验](docs/INSTALL.md) · [验证范围](docs/TESTING.md)
 
 安装包单独保存在构建分支。Windows 版尚无发行者签名，macOS 版只有本地签名，未公证。项目独立开发，与已有的 [MCP Harbor 目录](https://mcpharbor.app/) 无隶属关系。
 
 ![中文概览界面，显示三个内置服务、两个运行中的本地进程和实际资源采样](docs/media/overview-zh.png)
 
 截图来自独立测试方案，展示了三个真实内置服务。首次打开只有处于停止状态的 Harbor Toolbox。
+
+## 用一句话开始
+
+按 **Ctrl I** 或 **⌘ I**，输入“统计字数：你好 Harbor”，核对参数并确认，内置服务会返回真实结果。输入“帮我找能读 PDF 的工具”，核对关键词后可搜索官方目录。离线模式使用内置规则。可选 Ollama 与 OpenAI 接口需逐次确认，真实模型推理尚未验证。详见[助手使用指南](docs/ASSISTANT.md)和[安全审查](docs/SECURITY-REVIEW.md)。
+
+![助手在本机启动 Toolbox 并调用文本统计](docs/media/assistant-call.png)
 
 ## 下载与安装
 
@@ -54,6 +60,8 @@
 <details>
 <summary>发现中心、窄窗口、深色主题与诊断报告</summary>
 
+![对比真实目录中的工具版本、依赖和远程主机](docs/media/compare.png)
+
 ![官方目录、快捷搜索和离线工具](docs/media/discover.png)
 ![760 像素的深色窗口](docs/media/discover-compact.png)
 
@@ -66,6 +74,8 @@
 
 | 模块 | 可以做什么 |
 | --- | --- |
+| AI 助手 | 用中英文提出任务，预览本地调用、选择目标客户端、检查服务或迁移方案。模型只能给出建议 |
+| 工具商店 | 按任务浏览，按运行环境和入库状态筛选，保存常用搜索，同时对比最多三项真实目录记录 |
 | 我的服务 | 添加本地命令或远程 URL，启动、停止、重启、批量处理、分组、收藏和打标签。查看状态、运行时长、延迟、错误次数及可采集的 CPU 和内存数据 |
 | 发现中心 | 主动搜索[官方 Registry](https://modelcontextprotocol.io/registry/about)，按分类过滤，查看仓库、包、版本、运行条件和许可证。热门页按明确样本的真实 GitHub 星标排序，未提供的数据标记缺失 |
 | 安装与更新 | 核对依赖、版本、系统限制、来源和命令后安装固定版本的 npm、PyPI 包或带标签的 Docker 镜像。可添加 npx、Python、uv、uvx 等已有命令 |
@@ -117,7 +127,7 @@
 
 **更新失败怎么办？** 托管包安装失败时保留原配置。新版本运行异常时，在服务菜单中选择“一键回滚”，前提是存在此前成功连接的版本。客户端文件可单独恢复，方案快照不包含已删除的软件包文件。
 
-**有哪些快捷键？** Ctrl J 打开下载与更新，Ctrl K 搜索，Ctrl N 添加，Ctrl 1–8 切换页面，Ctrl 加逗号打开设置，Esc 关闭对话框。macOS 使用 Command 键。
+**有哪些快捷键？** Ctrl I 打开助手，Ctrl J 打开下载与更新，Ctrl K 搜索，Ctrl N 添加，Ctrl 1–8 切换页面，Ctrl 加逗号打开设置，Esc 关闭对话框。macOS 使用 Command 键。
 
 ## 参与项目
 

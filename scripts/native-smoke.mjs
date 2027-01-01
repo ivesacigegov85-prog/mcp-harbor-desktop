@@ -64,7 +64,7 @@ export async function checkDesktop(file, previous) {
       for (let i = 0; i < 90 && old.exitCode === null && eventCount(db) < 1; i++) await delay(300)
       original = catalog(db)
       assert(original && original.length > 32, 'Previous app did not create a catalog')
-      assert.equal(eventCount(db), 1, 'Previous 1.0.0 app did not finish rendering')
+      assert.equal(eventCount(db), 1, 'Previous 1.1.0 app did not finish rendering')
     } finally {
       if (old.exitCode === null) old.kill()
       await end
@@ -112,7 +112,7 @@ export async function checkDesktop(file, previous) {
       await delay(1400)
     }
   }
-  if (original) console.log('Encrypted 1.0.0 catalog opened twice without replacement')
+  if (original) console.log('Encrypted 1.1.0 catalog opened twice without replacement')
   console.log(
     'Native library ready, single-instance handoff and encrypted reopen verified',
     process.platform,

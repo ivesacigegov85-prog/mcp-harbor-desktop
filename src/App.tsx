@@ -20,8 +20,6 @@ import {
   ShieldCheck,
   ChevronsUpDown,
   CircleAlert,
-  ArrowUpRight,
-  CornerDownLeft,
   X,
   CheckCircle2,
 } from 'lucide-react'
@@ -37,11 +35,13 @@ import {
   launch,
 } from './api'
 import { type Action, type Editor, type AppState, type Callout } from './workspace'
-import { Context, IconBtn, logo, Modal, ServerName, Btn, Confirm, Spinner, Info } from './ui'
+import { QuickFind } from './QuickFind'
+import { BatchResults, useBatch } from './Batch'
+import { Context, IconBtn, logo, Btn, Confirm, Spinner, Info } from './ui'
 import { problem, translate } from './i18n'
 import { Overview, Servers } from './Servers'
 import { Assistant } from './Assistant'
-import type { RouteHint } from './workspace'
+import type { BrowseSession, RouteHint } from './workspace'
 import { Discover } from './Discover'
 import { Playground } from './Playground'
 import { Clients } from './Clients'
@@ -72,6 +72,7 @@ const screens: Record<Page, () => ReactNode> = {
 
 export function App() {
   const [assistant, setAssistant] = useState<string>()
+  const browse = useRef<BrowseSession | undefined>(undefined)
   const [hint, setHint] = useState<RouteHint>()
   const [visit, setVisit] = useState(0)
   const [view, setView] = useState<View>()
@@ -80,8 +81,7 @@ export function App() {
     [focus, setFocus] = useState('')
   const [compact, setCompact] = useState(false),
     [profileOpen, setProfileOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false),
-    [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [editor, setEditor] = useState<Editor>()
   const [toast, setToast] = useState<{ text: string; bad: boolean }>()
   const [question, setQuestion] = useState<Callout>()
@@ -96,6 +96,8 @@ export function App() {
     seq = useRef(0),
     lastActive = useRef(''),
     lastSample = useRef(0)
+  const batch = useBatch()
+  const poll = useRef({ active: false, pending: 0, last: 0 })
   const opened = !!view
   useEffect(() => {
     if (!opened) return
@@ -114,13 +116,19 @@ export function App() {
     })
   const refresh = useCallback(async () => {
     const version = ++seq.current
+    poll.current.pending++
     try {
       const state = await api<View>('view')
       if (version !== seq.current) return
+      poll.current.active = Object.values(state.stats).some(
+        (s) => s.state === 'running' || s.state === 'busy',
+      )
+      poll.current.last = Date.now()
       setView(state)
       setOffline(undefined)
       if (lastActive.current !== state.active) {
         lastActive.current = state.active
+        browse.current = undefined
         setSamples([])
         setHint(undefined)
         setAssistant(undefined)
@@ -143,16 +151,25 @@ export function App() {
         setSamples((prev) => [...prev.filter((x) => at - x.at <= 60_000), { at, cpu, memory }])
       }
     } catch (e) {
-      if (version === seq.current) setOffline(e instanceof Error ? e : new Error('internal'))
+      if (version === seq.current) {
+        poll.current.active = true
+        setOffline(e instanceof Error ? e : new Error('internal'))
+      }
+    } finally {
+      poll.current.pending--
     }
   }, [])
   const transfers = useDownloads(t, view?.active ?? '', refresh, notify)
   useEffect(() => {
     void refresh()
     const timer = setInterval(() => {
-      if (!document.hidden) void refresh()
+      const state = poll.current
+      if (!document.hidden && !state.pending && (state.active || Date.now() - state.last >= 12000))
+        void refresh()
     }, 2000)
-    const change = () => void refresh()
+    const change = () => {
+      if (!document.hidden && !poll.current.pending) void refresh()
+    }
     const media = matchMedia('(prefers-color-scheme:dark)')
     const theme = () => setPrefersDark(media.matches)
     media.addEventListener('change', theme)
@@ -191,7 +208,6 @@ export function App() {
       }
       if (k === 'k') {
         e.preventDefault()
-        setQuery('')
         setSearchOpen(true)
       }
       if (k === 'n') {
@@ -341,29 +357,28 @@ export function App() {
       )
         return false
     }
-    let done = 0,
-      reason: unknown
-    for (const s of list) {
-      try {
-        await api(action, { id: s.id, confirmed: true })
-        done++
-      } catch (e) {
-        reason = e
-      }
-    }
-    await refresh()
-    if (reason) {
-      notify((list.length > 1 ? done + '/' + list.length + ' · ' : '') + problem(reason, t), true)
+    const apply = (s: Item) =>
+      api<void>(action, { id: s.id, confirmed: action !== 'check' || risky || !!s.builtin })
+    if (Array.isArray(server)) return batch.start(action, label, list, apply, refresh)
+    try {
+      await apply(server)
+      notify(label + ' · ' + server.name + ' ✓')
+      return true
+    } catch (e) {
+      error(e)
       return false
+    } finally {
+      await refresh()
     }
-    notify(label + ' · ' + (list.length === 1 ? list[0].name : done) + ' ✓')
-    return true
   }
-  async function doctor() {
+  async function doctor(ids?: string[]) {
     if (doctorBusy) return
-    const servers = view!.servers.filter(
-      (x) => !x.builtin && !x.review && view!.stats[x.id].state !== 'running',
-    )
+    const scope = ids?.length ? view!.servers.filter((x) => ids.includes(x.id)) : view!.servers
+    if (ids?.length && scope.length !== ids.length) {
+      error(Error('drift'))
+      return
+    }
+    const servers = scope.filter((x) => !x.builtin && !x.review && view!.stats[x.id].state !== 'running')
     if (
       servers.length &&
       !(await confirm({
@@ -388,7 +403,12 @@ export function App() {
     navigate('diagnostics')
     setDoctorBusy(true)
     try {
-      const data = await api<Report>('doctor', { confirmed: true })
+      const data = await api<Report>('doctor', {
+        confirmed: true,
+        ids: scope.map((x) => x.id),
+        revision: view!.revision,
+        launch: servers.map((x) => x.id),
+      })
       setReport(data)
       await refresh()
     } catch (e) {
@@ -418,6 +438,7 @@ export function App() {
     }
   }
   const ctx: AppState = {
+    browse,
     hint,
     ask: (draft = '') => setAssistant(draft),
     t,
@@ -462,10 +483,6 @@ export function App() {
       </button>
     )
   }
-  const results = view.servers.filter((s) =>
-    (s.name + ' ' + s.tags.join(' ') + ' ' + s.key).toLowerCase().includes(query.toLowerCase()),
-  )
-  const pages = sections.filter((s) => s.slice(2).join(' ').toLowerCase().includes(query.toLowerCase()))
   return (
     <Context.Provider value={ctx}>
       <div className={'shell ' + (compact ? 'compact' : '')}>
@@ -534,7 +551,6 @@ export function App() {
             <button
               className="search-trigger"
               onClick={() => {
-                setQuery('')
                 setSearchOpen(true)
               }}
             >
@@ -581,42 +597,8 @@ export function App() {
         )}
         {transfers.open && <Downloads center={transfers} />}
         {editor && <ServerEditor data={editor} close={() => setEditor(undefined)} />}
-        {searchOpen && (
-          <Modal title={t('快速查找', 'Quick search')} close={() => setSearchOpen(false)} size="small">
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('输入服务名称或页面…', 'Type a server or page…')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                  if (results[0]) navigate('servers', results[0].id)
-                  else if (pages[0]) navigate(pages[0][0])
-                }
-              }}
-            />
-            <div className="palette">
-              {results.slice(0, 6).map((x) => (
-                <button key={x.id} onClick={() => navigate('servers', x.id)}>
-                  <ServerName server={x} />
-                  <CornerDownLeft />
-                </button>
-              ))}
-              {pages.map(([k, Icon, zh, en]) => (
-                <button key={k} onClick={() => navigate(k)}>
-                  <Icon />
-                  {t(zh, en)}
-                  <ArrowUpRight />
-                </button>
-              ))}
-              <button onClick={() => edit()}>
-                <Plus />
-                {t('添加服务', 'Add server')}
-                <kbd>{view.platform.startsWith('darwin') ? '⌘ N' : 'Ctrl N'}</kbd>
-              </button>
-            </div>
-          </Modal>
-        )}
+        {searchOpen && <QuickFind sections={sections} close={() => setSearchOpen(false)} />}
+        {batch.state && <BatchResults batch={batch} />}
         {question && (
           <Confirm
             data={question}

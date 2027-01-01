@@ -1,0 +1,149 @@
+1.1.0  Windows 10 Pro x64  Selected results  2027-01-02 (UTC+8)
+No live model calls or external MCP installations in this run.
+
+Offline suite, top-level outcomes and protocol evidence
+--- PASS: TestBilingualAssistant (0.07s)
+--- PASS: TestAssistantStorageAndSearches (0.56s)
+--- PASS: TestAssistantProviderBoundaries (0.13s)
+--- PASS: TestAssistantNoStaleReply (0.09s)
+--- SKIP: TestAssistantLiveOllama (0.00s)
+--- PASS: TestConfigRoundTrip (1.45s)
+--- PASS: TestConflictsAndDrift (1.17s)
+--- PASS: TestMultiFilePreflight (0.08s)
+--- PASS: TestDetachAndRestore (5.72s)
+--- PASS: TestCutJSONC (0.00s)
+--- PASS: TestOpenedOnce (0.08s)
+--- PASS: TestEncryptedCatalog (0.12s)
+--- PASS: TestLifecycleAndRollback (4.48s)
+--- PASS: TestProfilesAndMigration (0.30s)
+--- PASS: TestPolicy (0.00s)
+--- PASS: TestDispatchAndDoctor (1.84s)
+--- PASS: TestDirectoryFiltersAndCache (0.09s)
+--- PASS: TestRequirements (0.17s)
+--- PASS: TestManagedEntryAndCleanup (0.03s)
+--- PASS: TestApprovalAndInstalledUpdate (4.73s)
+--- SKIP: TestLiveRegistry (0.00s)
+--- SKIP: TestRealClient (0.00s)
+--- SKIP: TestSignedOutDesktop (0.00s)
+    library_test.go:79: npm offline install 1.0.0
+    library_test.go:80: MCP handshake and text_stats call 2026-07-28
+    library_test.go:86: npm offline install 1.0.1
+    library_test.go:90: MCP handshake and text_stats call 2026-07-28
+    library_test.go:96: MCP handshake and text_stats call 2026-07-28
+    library_test.go:108: npm offline install 1.0.0
+    library_test.go:109: MCP handshake and text_stats call 2026-07-28
+    library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (12.21s)
+    mcp_test.go:103: protocol=2026-07-28 server=harbor-toolbox version=1.1.0 tools=4 resources=1 prompts=1
+    mcp_test.go:103: protocol=2025-11-25 server=harbor-toolbox version=1.1.0 tools=4 resources=1 prompts=1
+    mcp_test.go:103: protocol=2026-07-28 server=harbor-toolbox version=1.1.0 tools=4 resources=1 prompts=1
+    mcp_test.go:103: protocol=2025-11-25 server=harbor-toolbox version=1.1.0 tools=4 resources=1 prompts=1
+    mcp_test.go:103: protocol=2025-11-25 server=harbor-toolbox version=1.1.0 tools=4 resources=1 prompts=1
+--- PASS: TestEndToEnd (0.27s)
+--- PASS: TestUnconfirmedKeyStorage (0.00s)
+--- PASS: TestPackageAliasAndBoundary (0.02s)
+--- PASS: TestMetadataGuardAndJSONRedaction (0.16s)
+--- PASS: TestSanitizeRegistryDefaults (0.10s)
+--- SKIP: TestUVXToolbox (0.00s)
+--- SKIP: TestDockerToolbox (0.00s)
+--- PASS: TestNPXToolbox (5.15s)
+--- PASS: TestMigrationChecklist (0.20s)
+--- PASS: TestManagedChildCleanup (0.14s)
+--- PASS: TestDoctorGuards (1.86s)
+--- PASS: TestSecretLauncher (0.34s)
+--- PASS: TestScopedHeadersAndRedirects (0.00s)
+--- SKIP: TestSystemVault (0.00s)
+--- PASS: TestPersonalWishlist (0.24s)
+--- PASS: TestCancelInstallAndShutdown (0.18s)
+--- PASS: TestInstallFolderCollision (0.08s)
+--- PASS: TestUpdateScopeAndFailure (0.07s)
+    transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> windows/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.37s)
+--- PASS: TestPackageRuntimeLimits (0.24s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.10s)
+--- PASS: TestCompensatingRestore (0.47s)
+--- PASS: TestJSONCEmptyRootAndComment (0.16s)
+--- PASS: TestImportNormalizesOptionalArrays (0.00s)
+--- PASS: TestWorkingDirectories (0.01s)
+--- PASS: TestRefreshLive (0.18s)
+--- SKIP: TestCodexCLI (0.00s)
+--- SKIP: TestLiveDocsMCP (0.00s)
+--- SKIP: TestPythonLocalWheel (0.00s)
+ok   harbor.local/desktop/internal/harbor 44.081s
+
+pnpm coverage
+ok harbor.local/desktop/internal/harbor 44.504s coverage: 87.2% of statements
+total: (statements) 87.2%
+
+Race detector
+ok   harbor.local/desktop/internal/harbor 67.006s
+
+Playwright with official Registry metadata and local Go test host
+  ok 1 tests/assistant.spec.ts:4:1 › assistant routes, confirmations and live builtin calls stay local (17.0s)
+  ok 2 tests/assistant.spec.ts:112:1 › official catalog via the assistant, compare listings and retain an explicit search (7.7s)
+  ok 3 tests/library.spec.ts:3:1 › discovery, wishlist and navigation work offline in both themes (4.3s)
+  ok 4 tests/online.spec.ts:3:1 › official catalog to real dependency checks, cancel before installation (6.8s)
+  ok 5 tests/preferences.spec.ts:3:1 › rapid language and theme changes both survive reopening (2.5s)
+  ok 6 tests/recovery.spec.ts:4:1 › operator approval, real subprocess recovery, snapshots and secret-free export (9.7s)
+  ok 7 tests/ui.spec.ts:5:1 › desktop workflows against the isolated Go backend (20.0s)
+  7 passed (1.2m)
+
+Additional signed-out client and native vault checks
+    interop_test.go:380: windows/amd64 client=codex transport=stdio listed=true methods=resources/list,server/discover,tools/list
+    interop_test.go:380: windows/amd64 client=codex transport=http listed=true methods=initialize,notifications/initialized,resources/list,tools/list
+    interop_test.go:398: exact restoration verified
+    interop_test.go:380: windows/amd64 client=claude transport=stdio listed=true methods=server/discover,tools/list
+    interop_test.go:380: windows/amd64 client=claude transport=http listed=true methods=initialize,notifications/initialized,server/discover,tools/list
+    interop_test.go:380: windows/amd64 client=claude transport=sse listed=true methods=initialize,notifications/initialized,tools/list
+    interop_test.go:401: client made its own changes, restore safely blocked
+    interop_test.go:445: selective removal and exact post-client restoration verified
+    interop_test.go:380: windows/amd64 client=gemini transport=stdio listed=true methods=initialize,notifications/initialized,ping
+    interop_test.go:380: windows/amd64 client=gemini transport=http listed=true methods=initialize,notifications/initialized,ping
+    interop_test.go:380: windows/amd64 client=gemini transport=sse listed=true methods=initialize,notifications/initialized,ping
+    interop_test.go:398: exact restoration verified
+    interop_test.go:380: windows/amd64 client=vscode transport=stdio listed=true methods=none
+    interop_test.go:380: windows/amd64 client=vscode transport=http listed=true methods=none
+    interop_test.go:380: windows/amd64 client=vscode transport=sse listed=true methods=none
+    interop_test.go:398: exact restoration verified
+    interop_test.go:380: windows/amd64 client=vscode-local transport=stdio listed=true methods=none
+    interop_test.go:380: windows/amd64 client=vscode-local transport=http listed=true methods=none
+    interop_test.go:380: windows/amd64 client=vscode-local transport=sse listed=true methods=none
+    interop_test.go:401: client made its own changes, restore safely blocked
+    interop_test.go:445: selective removal and exact post-client restoration verified
+--- PASS: TestRealClient (51.54s)
+    --- PASS: TestRealClient/codex (3.22s)
+    --- PASS: TestRealClient/claude (7.73s)
+    --- PASS: TestRealClient/gemini (12.55s)
+    --- PASS: TestRealClient/vscode (22.29s)
+    --- PASS: TestRealClient/vscode-local (5.75s)
+    safety_test.go:225: Native credential round trip and --launch binding verified on windows
+--- PASS: TestSystemVault (0.36s)
+
+Local wheel and uvx, Python 3.12.14, uv 0.14.0, offline
+    runtimes_test.go:55: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestUVXToolbox (3.16s)
+    wheel_test.go:103: Local wheel, virtual environment, MCP discovery and removal passed. Protocol 2026-07-28, 4 tools.
+--- PASS: TestPythonLocalWheel (5.34s)
+ok   harbor.local/desktop/internal/harbor 8.973s
+
+Local installer and portable ZIP
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified
+
+Extended Windows verification with isolated real client homes and native key store
+47 top-level passes and 6 skips
+--- SKIP: TestAssistantLiveOllama (0.00s)
+--- SKIP: TestLiveRegistry (0.00s)
+--- PASS: TestRealClient (17.73s)
+--- SKIP: TestSignedOutDesktop (0.00s)
+--- PASS: TestUVXToolbox (3.35s)
+--- SKIP: TestDockerToolbox (0.00s)
+--- PASS: TestSystemVault (0.35s)
+--- SKIP: TestCodexCLI (0.00s)
+--- SKIP: TestLiveDocsMCP (0.00s)
+--- PASS: TestPythonLocalWheel (3.85s)
+ok   harbor.local/desktop/internal/harbor 74.894s coverage: 88.1% of statements

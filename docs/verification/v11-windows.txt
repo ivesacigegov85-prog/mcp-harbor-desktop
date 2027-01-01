@@ -1,0 +1,14 @@
+1.1.0 Windows 10 x64 recheck of downloaded packages
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635538989
+Archive SHA-256 eab14faa0bf9e778831d17267b7b1973b5e49dcd9520368374970aef5a81c52e
+
+MCP-Harbor-Desktop-1.1.0-windows-x64-setup.exe 2acfb08fc18430e7898a79d48726dc72c14917c1d887eb40f9ee98014bb5cb93
+MCP-Harbor-Desktop-1.1.0-windows-x64-portable.zip 3e3a308b5547205e7b8a5528b018da033964a5ad9d596d3fbf575b8fa8f1429a
+Hosted build, unpacked Harbor.exe SHA-256 187c6992057883cb8e922bd626630658074aec7b23867fa37fba6a81967b0400
+Local desktop build, Harbor.exe SHA-256 dbe1f82a3d8e431708d4615d847904862db69f153101d02cf222793c497dba76
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified

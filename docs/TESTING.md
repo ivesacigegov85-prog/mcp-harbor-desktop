@@ -1,43 +1,46 @@
 # Verification report · 测试报告
 
-**MCP Harbor Desktop 1.0.0 · 2027-01-01** · [Install / 安装](INSTALL.md) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/SHA256SUMS.txt)
+**MCP Harbor Desktop 1.1.0 · 2027-01-02** · [Installation · 安装](INSTALL.md) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/SHA256SUMS.txt) · [Security review · 安全审查](SECURITY-REVIEW.md) · [1.0.0 archive · 历史记录](TESTING-1.0.0.md)
 
-All six [native jobs](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720) and both [signed-out client jobs](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908) passed. They used the same source tree `5beea1addcec6b200e2d63606159da66e40c0100`. The [package input](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/c1e7e7e2598932e2461ee8c945275289d513b28e) and [client input](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/5be5c82d472952f91bf624ba83d8dced0794b100) are separate commits. The main branch additionally includes the completed reports and documentation. The native builds use Go 1.27.5, Node 24.22.3, pnpm 11.25.0 and the committed lockfiles. Windows packaging uses NSIS 3.11.
+The [native packages](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389) and [signed-out clients and audit](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165531385) ran on the same Git tree `0fca02f3998f9ff8d41a3ddbb640e75387c02a08`. The [native input](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/b6b06d52537462fba322fc0293bac70ad113ee79) and [client input](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/fd19b3f9307c0655f0b44049a6539507728ff61b) have different parents. The deliverable source adds documentation and selected verification records. Go 1.27.5, Node.js 24.22.3, pnpm 11.25.0 and the committed lockfiles were used. Windows package builds use NSIS 3.11.
 
-六组原生任务和两组免登录客户端任务通过。下表分别说明实际验证的系统、操作与边界。安装包来自原生构建任务，源码归档还包含本报告和使用文档。发布范围限定为私有仓库。
+六项原生构建与测试、两项免登录客户端联调和一项安全检查通过。下表区分实际执行的检查、仅验证配置的场景和未验证的能力。模型只测离线流程与接口契约，第三方 MCP 只查公开目录和安装条件。
 
-## Test inventory · 测试范围
+## Test inventory · 实测范围
 
-| Check / 检查 | Result / 结果 | Evidence / 记录 |
+| Check | Result | Evidence |
 | --- | --- | --- |
-| Windows 10 x64 offline suite | **85.6%** core statement coverage, 80% gate passed | [Coverage](verification/coverage-offline.txt) |
-| Extended Windows suite | **44** top-level tests passed and two platform-specific tests skipped locally. **86.6%** core coverage. The two skipped checks passed on separate hosted systems | [Tests](verification/core-tests.txt) · [Coverage](verification/coverage.txt) |
-| Renderer | Offline 3 passed and 1 network check skipped. Live run 4 passed. Both themes and languages, 760–1440 px, shortcuts, backups and migration | [Offline](verification/ui-offline.txt) · [Live](verification/ui-tests.txt) |
-| Concurrency and build | Windows Go race detector passed with LLVM-MinGW clang. Go tests, vet, module verification, tidy diff, TypeScript, Vite and actionlint v1.7.12 passed | [Race output](verification/race.txt) · [Build](DEVELOPMENT.md) |
-| Packaging | All six native jobs reached the rendered library, exercised a second launch and reopened the encrypted catalog | [Selected job lines](verification/native.txt) |
-| Client integration | Seven configuration targets, six client families. Different evidence levels are shown below | [Vendor checks](verification/signed-out.txt) · [Local checks](verification/core-tests.txt) |
+| Default Windows Go suite | **43** top-level passes and **10** opt-in skips. Core statement coverage **87.2%** exceeds the 80% gate | [Results](verification/v11-core.txt) |
+| Extended local checks | **47** passed, **6** skipped, **88.1%** coverage with five local client targets, OS key storage, the local Python wheel and uvx | [Client and runtime lines](verification/v11-core.txt) |
+| Playwright and Go test host | **7 passed** locally with two public directory checks. On the hosted x64 Windows, x64 Linux and Apple silicon jobs, **5 passed** and the two network checks were skipped per job | [Local UI](verification/v11-core.txt) · [Hosted jobs](verification/v11-hosted.txt) |
+| Build and concurrency | Production TypeScript and Vite builds, go vet, Go module verification, race detector, dependency and Git history checks passed | [Security review](SECURITY-REVIEW.md) |
+| Packages | Six native hosts. Ten downloadable platform files. Two independent Windows x64 build outputs exercised locally | [Native checks and SHA-256](verification/v11-hosted.txt) · [Downloaded Windows package](verification/v11-windows.txt) |
 
-Coverage measures statements in `internal/harbor`. The renderer, OS window bindings, package builders and test host are excluded. The offline gate uses atomic coverage. Hosted tests use the platform’s Go test coverage output. Test text is normalized to UTF-8 and LF. The hosted excerpts retain selected result lines and remove machine paths. Upstream data can change.
+Coverage is Go statement coverage for `internal/harbor`. It excludes the WebView, packaging scripts, renderer and separate test host. The selected output excerpts use LF and omit environment paths. Network results reflect the queries made on the test date.
 
-覆盖率按核心 Go 包的语句计数。界面按实际流程验证。没有将前端、窗口封装或打包程序算入核心覆盖率。联网结果仅代表本次检查。
+## Ask Harbor and Discover · 助手与商店
 
-## Native targets · 平台实测
+- [Bilingual workflows](../tests/assistant.spec.ts) exercised keyboard focus, Chinese and English, a 760-pixel dark window, a canceled call, a confirmed `text_stats` result, a Shanghai time call, negative phrasing, follow-up selection, two preselected clients and migration preview. Saving and removing a synthetic profile key and canceling the cloud consent dialog required no provider traffic.
+- [Provider contracts](../internal/harbor/assistant_test.go) use a controlled HTTP transport. It checks the serialized request, model identifiers, response schema, consent, refusal of extra fields, redirects, error mapping, secret protection and stale results. No model, model weights, API account, cloud billing or real inference was used.
+- Two live tests queried the [official Registry](https://registry.modelcontextprotocol.io/), compared actual listings, saved a search and checked installation requirements. The installation was canceled. The offline tests checked the wishlist, both themes, the download center, navigation, recovery and export. A [rapid preference write test](../tests/preferences.spec.ts) checks that language and theme both survive a reload.
 
-| Host / 运行环境 | Deliverable | Core | What ran |
+助手默认离线。验证了真实的内置 MCP 工具调用与取消，对可选模型只验证请求、响应和异常处理。没有将接口测试等同于模型推理。商店实时数据只用于搜索、比较和安装前检查。
+
+## Native targets · 平台验证
+
+| Host | Deliverable | Core | Actual checks |
 | --- | --- | --- | --- |
-| Windows 10 Pro 19045 x64 | Installer and portable ZIP | 85.6% offline | [Local package](verification/windows-packages.txt) and [downloaded x64 binaries](verification/distributed-windows.txt) both passed isolated install, file conflict, stdio, uninstall and unrelated file preservation. Native WebView2 checks below |
-| [Windows Server 2025 Datacenter x64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722580) | Per-user EXE, ZIP | 86.3% | 0.3.0 → 1.0.0 upgrade, old encrypted catalog opened twice, Start menu, uninstall registration, six cleanup checks, renderer suite |
-| [Windows 11 Enterprise ARM64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722512) | Per-user EXE, ZIP | 86.4% | Install, same-version reinstall, registration, shortcut, launch, removal and data preservation |
-| [macOS 15.8.3 Apple silicon](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722502) | DMG | 85.7% | Mounted image, Applications link, copied .app, ad hoc signature check, real window and renderer suite |
-| [macOS 15.8.3 Intel](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722486) | DMG | 85.7% | Same disk and launch checks, including legacy Mach-O deployment record |
-| [Ubuntu 24.04.5 x64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722529) | DEB, tar.gz | 85.9% | Installed package, checked desktop entry and dependencies, launched with Xvfb, matched tar executable, purged package. Docker and renderer suite passed |
-| [Ubuntu 24.04.5 ARM64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722146) | DEB, tar.gz | 85.9% | Installed package, checked desktop entry and libraries, confirmed launch under Xvfb, compared tar executable and purged package |
+| Windows 10 Pro 19045 x64 | Per-user setup and portable ZIP | 87.2% offline | Isolated installation of locally built and downloaded x64 packages, conflict handling, hashes, protocol, uninstall and unrelated file preservation |
+| [Windows Server 2025 Datacenter x64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635538989) | EXE, ZIP | 87.8% | 1.0.0 to 1.1.0 upgrade, original encrypted catalog reopened twice, shortcut, registration, cleanup, renderer suite |
+| [Windows 11 Enterprise ARM64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635539053) | EXE, ZIP | 88.0% | Install, same-version reinstall, registration, shortcut, launch, uninstall and preservation of unrelated files |
+| [macOS 15.8.3 Apple silicon](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635538716) | DMG | 87.3% | Mounted image, copied app, signature and deployment checks, real window and renderer suite |
+| [macOS 15.8.3 Intel](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635538968) | DMG | 87.3% | Mounted image, copied app, signature and deployment checks, real window and launch checks |
+| [Ubuntu 24.04.5 x64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635539021) | DEB, tar.gz | 87.5% | Installed package, verified WebKit policy, launch, tarball parity, package removal, Docker and renderer suite |
+| [Ubuntu 24.04.5 ARM64](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165519389/job/164635538970) | DEB, tar.gz | 87.5% | Installed package, verified WebKit policy, launch, tarball parity and package removal |
 
-The native checks used the system credential service on each runner, with a temporary Keychain on macOS and an isolated Secret Service on Linux. The production build emits one encrypted activity record when the library first loads in the webview. The [native check](../scripts/native-smoke.mjs) verifies this signal, second-instance handoff and reopening. Windows used WebView2. Ubuntu used GTK 4.14.5 and WebKitGTK 2.52.6. The tar tests compare the application executable byte for byte with the installed Debian package. Running an unpacked tarball under every desktop policy remains unverified.
+The [native check](../scripts/native-smoke.mjs) waits for the encrypted event emitted by the first successful library render, verifies a second-instance handoff and reopens the catalog. Windows uses WebView2. A temporary Keychain on macOS and an isolated Secret Service on Linux protected the test keys. Ubuntu used Xvfb. The tarball test compares its executable with the installed DEB binary. The tarball alone was not launched under every sandbox policy.
 
-**Local Windows 10 exercise.** A separate locally built production executable used a disposable profile. The UI showed version 1.0.0. Ctrl J opened downloads, Ctrl 5 opened Playground, and the signed-out Toolbox returned four tools, one resource and one prompt. The operator reviewed and invoked `current_time`. The desktop stayed alive with its child while hidden to the tray and was restored by another launch. After disabling the tray preference and exiting, both processes ended. Relaunch preserved dark mode and the five activity entries. The temporary credential was removed. The hosted installer and portable ZIP were independently downloaded and rechecked on the same machine. Their binary hashes differ from the local build and are recorded separately.
-
-Windows 10 的交互验证用本机构建。另取回拟交付的 GitHub 构建，使用相同版本的安装检查脚本复核。Windows 11 ARM64 与 Server 2025 x64 使用独立托管系统。macOS 安装到临时应用目录，Linux 使用虚拟显示器。没有把 Windows Server 当作 Windows 11 x64 实测。
+Windows 10 本机实测覆盖安装器、便携程序和进程协议。Windows 11 ARM64 和 Server 2025 x64 另测原生窗口。macOS 从磁盘映像复制到临时目录再运行，Ubuntu 使用虚拟显示器。Server 2025 的结果不计为 Windows 11 x64 实测。
 
 ## Client results · 客户端联调
 
@@ -48,10 +51,10 @@ The [interop test](../internal/harbor/interop_test.go) writes the actual adapter
 | OpenAI Codex CLI 0.180.0-alpha.5.1 | Windows 10. `mcp list` plus `app-server` and `mcpServerStatus/list`. Observed tools and resources discovery on stdio and HTTP | No legacy SSE entry |
 | Claude Code 2.1.358 | Windows 10. `claude mcp list` reached tools/list on stdio, HTTP and SSE. The client changed its own file. Full restore was blocked and selective removal and recovery passed | No model session |
 | Gemini CLI 0.74.1 | Windows 10. `gemini mcp list` initialized and pinged all three endpoints. SSE requires an explicit type | No tools/list claimed |
-| [Cursor Agent 2026.12.29-c9d2c23](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908/job/164557777457) | Ubuntu x64. `cursor-agent mcp list` initialized and listed tools, resources and prompts on all three transports | CLI only. No editor chat |
+| [Cursor Agent 2026.12.29-c9d2c23](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165531385/job/164635576254) | Ubuntu x64. `cursor-agent mcp list` initialized and listed tools, resources and prompts on all three transports | CLI only. No editor chat |
 | VS Code · Copilot CLI 1.0.129 | Windows 10. `copilot mcp list` and `mcp get` confirmed enabled user entries and transport values | Configuration only. No MCP requests observed |
-| [VS Code Local 1.151.1](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908/job/164557777213) | Windows 10 and hosted Windows. The real editor CLI added another entry to JSONC with `--add-mcp`. Generated entries survived its rewrite, removal and exact recovery | File behavior only. SSE uses HTTP negotiation |
-| [Claude Desktop 20.12914.0](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908/job/164557777213) | Official Windows program, vendor signature checked. It launched signed out and retained the generated stdio entry when rewriting its file. Selective removal and reversal passed | **Handshake and tool discovery pending**. No user login |
+| [VS Code Local 1.151.1](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165531385/job/164635576316) | Windows 10 and hosted Windows. The real editor CLI added another entry to JSONC with `--add-mcp`. Generated entries survived its rewrite, removal and exact recovery | File behavior only. SSE uses HTTP negotiation |
+| [Claude Desktop 20.12914.0](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53165531385/job/164635576316) | Official Windows program, vendor signature checked. It launched signed out and retained the generated stdio entry when rewriting its file. Selective removal and reversal passed | **Handshake and tool discovery pending**. No user login |
 
 免登录联调按实际观察分级。Codex、Claude Code、Cursor Agent 取得工具列表，Gemini CLI 完成握手与 ping。两种 VS Code 目标只确认文件读取或重写。Claude Desktop 已确认免登录启动与配置保留，协议握手和发现工具仍待验证。未运行已登录会话，也未将账户带到测试机。
 
@@ -60,29 +63,27 @@ The [interop test](../internal/harbor/interop_test.go) writes the actual adapter
 ## Real protocols and package lifecycle · 协议与安装
 
 - [Five integration cases](../internal/harbor/mcp_test.go) exercised stdio and Streamable HTTP with `2026-07-28`, legacy stdio, session-based HTTP and SSE with `2025-11-25`. Each discovered four tools, one resource and one prompt. [Package smoke tests](../scripts/smoke.mjs) drove both protocol generations through tool call, resource read, prompt retrieval and graceful exit.
-- An opt-in [OpenAI Docs MCP](https://developers.openai.com/learn/docs-mcp) query negotiated `2026-07-28`, listed five tools and recorded 290 ms for that listing. No remote tool was called. A live [official Registry](https://registry.modelcontextprotocol.io/) query returned Filesystem 2.6.0. The UI checked requirements and canceled before installation.
 - [Offline npm lifecycle](../internal/harbor/library_test.go) used a repository-owned launcher and controlled metadata. Real npm installed local code with network and lifecycle scripts disabled. The test started 1.0.0, upgraded to 1.0.1 in a separate slot, rolled back, exported, imported into a fresh catalog, confirmed again, reinstalled and removed the package. At each of the four stages Toolbox answered `text_stats`.
 - [Python wheel](../internal/harbor/wheel_test.go) and [npx, uvx and Docker tests](../internal/harbor/runtimes_test.go) use local launchers. Windows used uv and uvx 0.14.0. Linux built an offline scratch image with the project’s static test binary, then started it with `--pull=never`. No third-party MCP package, registry image or external runtime payload was installed by these server tests.
 - The same [Windows export](../internal/harbor/testdata/portable-profile.json) was checked and imported on every native target. Each verified a fresh identity, a saved public listing, launch blocked until review and a real tool call. The export contains no program binaries, personal settings or credentials.
 
 只使用随项目提供的 MCP 工具做安装和执行测试。安装链路中的包来自项目自己的离线测试夹具，版本查询使用受控元数据。另有真实目录查询、环境检查和安装前取消。未安装第三方 MCP，未验证任意第三方依赖、安装脚本、在线镜像拉取或付费接口。
 
-## Failures checked again · 失败复核
+## Failures investigated · 验证失败复核
 
-| Earlier symptom | Fix and repeat check |
+| Symptom | Finding and regression check |
 | --- | --- |
-| Valid package entry rejected with aliased temporary paths | Validate entries relative to open roots. macOS and Windows tests passed |
-| macOS keychain delay and Intel deployment record | Use a temporary default keychain with the runner’s existing home. Accept both documented Mach-O deployment records. Verify the copied app before launch |
-| WebKit failed to start under restricted Linux namespaces | The Debian package installs an application-specific AppArmor rule. Both Ubuntu jobs rendered and reopened the catalog |
-| [A renderer assertion raced a dialog and a Windows upgrade left a pending cleanup check](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53139831344) | Bind the assertion to the removal dialog’s accessible name. Retry deletion during the NSIS handoff and wait for six concrete filesystem and registry results. All three renderer jobs and both Windows jobs passed on the [new run](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720) |
+| A new assistant test added a previous `text_stats` record to the shared disposable session | Count exactly one new call relative to the existing count. Both tests passed together |
+| [Windows renderer stayed dark](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53164216363/job/164631587461) | Two preferences could overwrite each other if the language changed before the theme write returned. Reproduced locally on the earlier build. Serialize writes and merge into the last successful record. Both preferences were checked after reloading. The updated suite passed on all three renderer jobs |
+| The local optional Python checks first reported missing dependencies | The command resolved to the Windows app execution alias. Prioritized Python 3.12.14 in the test process only. Both the local wheel and uvx tests then passed with uv 0.14.0 offline |
 
 ## Remaining boundaries · 待验证
 
-- Windows 11 x64, Windows 10 ARM, other macOS versions, other distributions, interactive tray menus outside Windows, screen readers, hardware GPU behavior, overnight use and power-loss recovery remain unverified. The package’s minimum OS value is a build target.
-- There is no trusted Windows publisher signature, Apple Developer ID signature or notarization. Gatekeeper or enterprise policy can block a download. No public tag or GitHub Release was created.
-- Third-party server installation, interactive authorization and authenticated client sessions were left out. Tool discovery is separate from an end-user model choosing and executing a tool. These results are functional verification, without an independent security audit.
+- Windows 11 x64, Windows 10 ARM, additional macOS versions, other Linux distributions, screen readers, hardware GPU combinations, long-duration and power-loss recovery testing remain open. The system tray had a manual Windows 10 check on [1.0.0](TESTING-1.0.0.md). It is not claimed as a new cross-platform manual check here.
+- Windows binaries are unsigned. macOS uses ad hoc signatures without Apple notarization. Local and hosted executable hashes differ. Verify the specific download against its manifest.
+- Third-party MCP installation, interactive account authorization, authenticated clients and live Ollama or OpenAI inference are outside this run. Allowing a model to choose a tool was not tested. These are functional checks and a maintainer review.
 
-Windows 11 x64 等未测系统、长期运行、第三方安装与账户授权均不计入通过项。私有构建没有可信发行者签名或 Apple 公证。
+Windows 11 x64、真实模型、第三方 MCP 安装、登录后联调及长期稳定性仍待验证。配置读取、协议握手、工具发现与实际工具调用分别记录。没有完成独立安全审计、可信发行者签名或 Apple 公证。
 
 ## Reproduce · 复现
 
@@ -101,4 +102,4 @@ pnpm run test:ui
 pnpm desktop
 ```
 
-On Windows run `pnpm smoke`. See [release engineering](RELEASE.md) for the hosted native checks, checksum verification and collection. Set `HARBOR_LIVE=1` only when external metadata queries and a public read-only capability check are intended. `HARBOR_KEYRING_TEST=1` exercises a disposable system key. `HARBOR_PYTHON_TEST=1` and `HARBOR_UVX_TEST=1` require their corresponding runtimes. `HARBOR_QA_CLIENTS` is an explicit list of isolated client probes. The signed-out Desktop and Docker tests require disposable hosted runners.
+On Windows run `pnpm smoke`. See [release engineering](RELEASE.md) for the hosted native checks, checksum verification and collection. Only enable `HARBOR_LIVE=1` for the renderer when allowing public metadata queries. The Go test suite has additional opt-in live checks. `HARBOR_KEYRING_TEST=1` exercises a disposable OS key. `HARBOR_PYTHON_TEST=1` and `HARBOR_UVX_TEST=1` require the corresponding runtimes. `HARBOR_QA_CLIENTS` selects isolated client probes. The signed-out Desktop and Docker checks require disposable hosted runners.
