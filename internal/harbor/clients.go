@@ -67,6 +67,9 @@ func RunLauncher(id string) error {
 	if e != nil {
 		return e
 	}
+	return runLauncherAt(dir, id)
+}
+func runLauncherAt(dir, id string) error {
 	v, e := openVault(dir, systemKeys{})
 	if e != nil {
 		return e
@@ -152,8 +155,14 @@ func (a Adapter) entry(s Server) (Object, error) {
 	} else {
 		o["url"] = s.URL
 	}
-	if a.ID == "claude" || strings.HasPrefix(a.ID, "vscode") {
+	// Gemini CLI treats an untyped URL as Streamable HTTP, even on /sse.
+	if a.ID == "claude" || strings.HasPrefix(a.ID, "vscode") || (a.ID == "gemini" && s.Transport == "sse") {
 		o["type"] = s.Transport
+	}
+	// VS Code's deprecated editor-managed Local client normalizes SSE
+	// entries to http. It negotiates HTTP first and then falls back to SSE.
+	if a.ID == "vscode-local" && s.Transport == "sse" {
+		o["type"] = "http"
 	}
 	if a.ID == "vscode" {
 		o["tools"] = []string{"*"}
@@ -437,6 +446,8 @@ type backup struct {
 	After    string      `json:"after"`
 	Added    string      `json:"added"`
 	Restored bool        `json:"restored"`
+	Removal  bool        `json:"removal,omitempty"`
+	Changed  bool        `json:"changed,omitempty"`
 	next     []byte
 }
 
@@ -537,6 +548,7 @@ func (h *Hub) Backups() ([]backup, error) {
 		if e == nil && fileHash(raw, exists) == fileHash(b.Data, b.Existed) {
 			continue
 		}
+		b.Changed = e != nil || fileHash(raw, exists) != b.After
 		b.Data = nil
 		out = append(out, b)
 	}

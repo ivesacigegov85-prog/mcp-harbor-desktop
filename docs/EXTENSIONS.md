@@ -1,6 +1,6 @@
 # Extension guide
 
-0.3 uses reviewed, source-level extensions compiled into the desktop app. There is no executable plugin loader and no remote JavaScript. Add tests, rebuild, run the quality gates and document trust boundaries for each contribution. Interfaces may evolve before 1.0.
+1.0 uses reviewed, source-level extensions compiled into the desktop app. There is no executable plugin loader and no remote JavaScript. Add tests, rebuild, run the quality gates and document trust boundaries for each contribution. Interfaces may evolve before 1.0.
 
 ## Adapters and converters
 

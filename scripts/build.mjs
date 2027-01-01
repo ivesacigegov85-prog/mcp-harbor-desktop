@@ -7,6 +7,9 @@ import {
   readdirSync,
   chmodSync,
   rmSync,
+  symlinkSync,
+  cpSync,
+  mkdtempSync,
 } from 'node:fs'
 import { resolve } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
@@ -46,7 +49,7 @@ function compile(path) {
   ])
 }
 if (win) {
-  if (arch !== 'amd64') throw Error('The Windows installer targets amd64')
+  if (!['amd64', 'arm64'].includes(arch)) throw Error('Supported Windows targets are x64 and arm64')
   const tool = output('go', 'env', 'GOPATH') + '/bin/go-winres.exe'
   execute(existsSync(tool) ? tool : 'go-winres', [
     'make',
@@ -62,12 +65,19 @@ if (win) {
   try {
     compile('build/Harbor.exe')
   } finally {
-    rmSync('rsrc_windows_amd64.syso', { force: true })
+    rmSync('rsrc_windows_' + arch + '.syso', { force: true })
   }
   docs(stage)
   copyFileSync('build/Harbor.exe', stage + '/Harbor.exe')
   const nsis = process.env.MAKENSIS || 'makensis.exe'
-  execute(nsis, ['/V2', '/INPUTCHARSET', 'UTF8', '/DVERSION=' + version, 'packaging/windows/harbor.nsi'])
+  execute(nsis, [
+    '/V2',
+    '/INPUTCHARSET',
+    'UTF8',
+    '/DVERSION=' + version,
+    '/DARCH=' + label,
+    'packaging/windows/harbor.nsi',
+  ])
   execute('tar', [
     '-a',
     '-cf',
@@ -101,8 +111,31 @@ if (win) {
       writeFileSync(icons + '/icon_' + s + 'x' + s + (scale === 2 ? '@2x' : '') + '.png', image)
     }
   execute('iconutil', ['-c', 'icns', icons, '-o', res + '/Harbor.icns'])
+  execute('plutil', ['-lint', app + '/Contents/Info.plist'])
   execute('codesign', ['--force', '--sign', '-', app])
-  execute('ditto', ['-c', '-k', '--keepParent', app, release + '/' + prefix + '.zip'])
+  execute('codesign', ['--verify', '--deep', '--strict', app])
+  const dmg = release + '/' + prefix + '.dmg'
+  const disk = mkdtempSync(resolve('build', 'dmg-'))
+  try {
+    cpSync(app, disk + '/MCP Harbor Desktop.app', { recursive: true })
+    symlinkSync('/Applications', disk + '/Applications')
+    execute('hdiutil', [
+      'create',
+      '-ov',
+      '-format',
+      'UDZO',
+      '-fs',
+      'HFS+',
+      '-volname',
+      'MCP Harbor Desktop',
+      '-srcfolder',
+      disk,
+      dmg,
+    ])
+    execute('hdiutil', ['verify', dmg])
+  } finally {
+    rmSync(disk, { recursive: true, force: true })
+  }
 } else if (process.platform === 'linux') {
   const usr = stage + '/usr'
   const bin = usr + '/bin'
@@ -113,10 +146,19 @@ if (win) {
   compile(bin + '/mcp-harbor')
   chmodSync(bin + '/mcp-harbor', 0o755)
   docs(usr + '/share/doc/mcp-harbor')
+  copyFileSync('LICENSE', usr + '/share/doc/mcp-harbor/copyright')
   copyFileSync('assets/harbor.png', icons + '/mcp-harbor.png')
   copyFileSync('packaging/linux/mcp-harbor.desktop', apps + '/mcp-harbor.desktop')
   execute('tar', ['-czf', release + '/' + prefix + '.tar.gz', '-C', stage, 'usr'])
   if (existsSync('/usr/bin/dpkg-deb')) {
+    const policy = stage + '/etc/apparmor.d'
+    mkdirSync(policy, { recursive: true })
+    copyFileSync('packaging/linux/mcp-harbor.apparmor', policy + '/mcp-harbor')
+    writeFileSync(meta + '/conffiles', '/etc/apparmor.d/mcp-harbor\n')
+    for (const file of ['postinst', 'prerm']) {
+      copyFileSync('packaging/linux/' + file, meta + '/' + file)
+      chmodSync(meta + '/' + file, 0o755)
+    }
     writeFileSync(
       meta + '/control',
       readFileSync('packaging/linux/control', 'utf8')

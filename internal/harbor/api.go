@@ -55,6 +55,9 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 	switch action {
 	case "view":
 		return h.View()
+	case "opened":
+		h.opened.Do(func() { h.v.log("", "opened", "info", "", 0) })
+		return nil, nil
 	case "clients":
 		return h.Clients(), nil
 	case "events":
@@ -94,12 +97,16 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return previewMigration(file), nil
 	case "sync":
 		return h.Sync(r.IDs, r.Clients, r.Token)
+	case "detach":
+		return h.Detach(r.ID, r.Token)
 	case "backups":
 		return h.Backups()
 	case "restore":
 		return nil, h.Restore(r.ID, r.Confirmed)
 	case "runtimes":
 		return Runtimes(ctx), nil
+	case "bookmark", "unbookmark":
+		return nil, h.Bookmark(r.ID, r.Source, r.Name, action == "bookmark")
 	case "sources":
 		names := []string{}
 		for name := range h.sources {
@@ -123,6 +130,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return h.Prepare(ctx, r.Server)
 	case "install":
 		return h.Install(ctx, r.Token, r.Confirmed)
+	case "cancelInstall":
+		return nil, h.CancelInstall(r.Token)
 	case "updates":
 		return h.Updates(ctx), nil
 	case "doctor":

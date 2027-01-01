@@ -158,11 +158,19 @@ const issues: Record<string, [string, string]> = {
     '运行时版本不满足包声明或无法验证。请检查版本要求。',
     'The runtime version is incompatible or could not be verified. Check requirements.',
   ],
-  platform: ['此包未声明支持当前操作系统。', 'This package excludes the current operating system.'],
+  platform: [
+    '此包不支持当前操作系统，请换用兼容版本。',
+    'This package excludes the current operating system. Choose a compatible release.',
+  ],
+  architecture: [
+    '此包不支持当前 Node.js 架构。请选择兼容的软件包或 Node.js 版本。',
+    'This package does not support your Node.js architecture. Choose a compatible package or Node.js build.',
+  ],
   docker: [
     'Docker 引擎未就绪。请启动 Docker 并检查权限。',
     'Docker is unavailable. Start the engine and verify permissions.',
   ],
+  cancelled: ['安装已取消，原配置已保留。', 'Installation canceled. Existing settings preserved.'],
   installFailed: [
     '安装未完成。检查网络、运行时、平台支持和包入口。原配置已保留。',
     'Install failed. Check network access, runtime, platform and entry point. Previous configuration preserved.',
@@ -187,6 +195,7 @@ export const translate =
   (zh, en) =>
     lang === 'zh' ? zh : (translations[lang]?.messages?.[en] ?? en)
 const events: Record<string, [string, string]> = {
+  opened: ['已打开工具库', 'Library opened'],
   start: ['启动服务', 'Server started'],
   restart: ['重启服务', 'Server restarted'],
   stop: ['停止服务', 'Server stopped'],
@@ -197,8 +206,10 @@ const events: Record<string, [string, string]> = {
   snapshot: ['创建快照', 'Snapshot created'],
   restore: ['恢复配置', 'Configuration restored'],
   sync: ['应用到客户端', 'Client settings applied'],
+  detach: ['撤销新增服务', 'Added entries removed'],
   import: ['导入方案', 'Profile imported'],
   install: ['安装服务', 'Package installation'],
+  cancelInstall: ['取消安装', 'Installation canceled'],
   rollback: ['回滚到正常配置', 'Configuration rolled back'],
   tool: ['调用工具', 'Tool call'],
   resource: ['读取资源', 'Resource read'],

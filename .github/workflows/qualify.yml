@@ -1,0 +1,195 @@
+name: Native verification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['verify-v1']
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Show host OS
+        shell: bash
+        run: |
+          uname -a
+          go version
+          node --version
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption'
+          fi
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            sw_vers
+            echo "MACOSX_DEPLOYMENT_TARGET=12.0" >> "$GITHUB_ENV"
+          fi
+      - name: Linux webview and isolated Secret Service
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config gnome-keyring dbus-x11 xvfb xauth desktop-file-utils
+      - name: Windows package tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          go install github.com/tc-hib/go-winres@v0.3.3
+          $archive = Join-Path $env:RUNNER_TEMP "nsis.zip"
+          Invoke-WebRequest "https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'C7D27F780DDB6CFFB4730138CD1591E841F4B7EDB155856901CDF5F214394FA1') { throw "NSIS archive mismatch" }
+          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+          "MAKENSIS=$env:RUNNER_TEMP\nsis-3.11\makensis.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - run: pnpm install --frozen-lockfile
+      - run: go mod download
+      - run: go mod verify
+      - run: pnpm desktop
+      - run: go vet ./...
+      - name: Prepare an isolated runner keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/harbor-ci.keychain-db"
+          pass="$(openssl rand -hex 32)"
+          echo "::add-mask::$pass"
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 1800 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
+          security default-keychain -d user
+          security show-keychain-info "$keychain"
+      - name: Verify operating system credentials and protocol
+        env:
+          HARBOR_KEYRING_TEST: '1'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            dbus-run-session -- bash -ec '
+              export XDG_RUNTIME_DIR=$(mktemp -d)
+              printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
+              go test -v -count=1 -timeout 360s -coverprofile=build/native.cover ./internal/harbor
+            '
+          else
+            go test -v -count=1 -timeout 360s -coverprofile=build/native.cover ./internal/harbor
+          fi
+          go tool cover -func=build/native.cover | awk '/^total:/ { print; ok = $NF + 0 >= 80 } END { if (!ok) exit 1 }'
+      - name: Exercise local Docker with the bundled Toolbox
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          CGO_ENABLED: '0'
+          HARBOR_DOCKER_TEST: '1'
+        run: go test -count=1 -timeout 160s -v -run '^TestDockerToolbox$' ./internal/harbor
+      - name: Inspect installer and portable archives
+        if: runner.os == 'Windows'
+        env:
+          HARBOR_NATIVE_SMOKE: '1'
+        run: pnpm smoke
+      - name: Retrieve the prior private Windows distribution
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.repository == 'ivesacigegov85-prog/mcp-harbor-desktop'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: f23fce80db0e872b34ecee4f9320f9e8cd2b3c34
+          path: build/previous
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
+      - name: Verify per-user upgrade, registration and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $older = 'build/previous/MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe'
+          if ($env:RUNNER_ARCH -eq 'X64' -and $env:GITHUB_REPOSITORY -eq 'ivesacigegov85-prog/mcp-harbor-desktop') {
+            ./scripts/windows-upgrade.ps1 -Previous $older
+          } else {
+            ./scripts/windows-upgrade.ps1
+          }
+      - name: Mount disk image and launch an installed application
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mount="$RUNNER_TEMP/Harbor Volume"
+          target="$RUNNER_TEMP/Test Applications/MCP Harbor Desktop.app"
+          mkdir -p "$mount" "$RUNNER_TEMP/Test Applications"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          echo 'Checking disk image content'
+          ls -la "$mount"
+          test -L "$mount/Applications"
+          test "$(readlink "$mount/Applications")" = /Applications
+          echo 'Installing application bundle'
+          ditto "$mount/MCP Harbor Desktop.app" "$target"
+          codesign --verbose=2 --verify --strict --deep "$target"
+          echo 'Checking minimum system version'
+          xcrun vtool -show-build "$target/Contents/MacOS/Harbor" | tee "$RUNNER_TEMP/build-info"
+          awk '/^ *cmd LC_(BUILD_VERSION|VERSION_MIN_MACOSX)/ { apple=1 } apple && ($1=="minos" || $1=="version") { print; ok=$2+0 <= 12; apple=0 } END { if (!ok) exit 1 }' "$RUNNER_TEMP/build-info"
+          echo 'Launching installed application'
+          node scripts/smoke.mjs "$target/Contents/MacOS/Harbor"
+          node scripts/native-smoke.mjs "$target/Contents/MacOS/Harbor"
+      - name: Install, launch and remove Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if dpkg-query -W mcp-harbor 2>/dev/null; then exit 1; fi
+          sudo dpkg -i release/*.deb
+          trap 'sudo dpkg --purge mcp-harbor' EXIT
+          if command -v aa-enabled && sudo aa-enabled --quiet; then
+            sudo grep '^/usr/bin/mcp-harbor ' /sys/kernel/security/apparmor/profiles
+          fi
+          desktop-file-validate /usr/share/applications/mcp-harbor.desktop
+          ldd /usr/bin/mcp-harbor | grep -Ei 'webkit|gtk|not found'
+          dpkg-query -W libwebkitgtk-6.0-4 libgtk-4-1
+          mkdir "$RUNNER_TEMP/portable"
+          tar -xzf release/*.tar.gz -C "$RUNNER_TEMP/portable"
+          cmp /usr/bin/mcp-harbor "$RUNNER_TEMP/portable/usr/bin/mcp-harbor"
+          xvfb-run -a dbus-run-session -- bash -ec '
+            export XDG_RUNTIME_DIR=$(mktemp -d)
+            export GDK_BACKEND=x11 GTK_A11Y=none
+            printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
+            node scripts/smoke.mjs /usr/bin/mcp-harbor
+            node scripts/native-smoke.mjs /usr/bin/mcp-harbor
+          '
+      - name: Check artifact manifest
+        shell: bash
+        run: |
+          cd release
+          if [[ "$RUNNER_OS" == 'macOS' ]]; then
+            shasum -a 256 -c SHA256SUMS*.txt
+          else
+            sha256sum -c SHA256SUMS*.txt
+          fi
+          cat SHA256SUMS*.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.os }}
+          path: release/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+      - name: Exercise offline renderer workflows
+        if: matrix.os == 'macos-15' || matrix.os == 'windows-2025' || matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            pnpm exec playwright install --only-shell --with-deps chromium
+          else
+            pnpm exec playwright install --only-shell chromium
+          fi
+          pnpm run test:ui --reporter=list

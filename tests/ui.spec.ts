@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { relative, sep } from 'node:path'
+import { tmpdir } from 'node:os'
 test('desktop workflows against the isolated Go backend', async ({ page }) => {
   const failures: string[] = []
   page.on('pageerror', (e) => failures.push(e.message))
@@ -23,6 +25,8 @@ test('desktop workflows against the isolated Go backend', async ({ page }) => {
   await expect(page.locator('.server-row .badge')).toHaveText('运行中')
   await snap('start')
   await select('发现')
+  await expect(page.locator('.explore-hero')).toBeVisible()
+  await snap('discover')
   await btn('离线服务').click()
   await btn('添加').first().click()
   await expect(btn('已添加')).toHaveCount(2)
@@ -58,6 +62,9 @@ test('desktop workflows against the isolated Go backend', async ({ page }) => {
   await btn('确认调用').click()
   await expect(page.locator('.response pre')).toContainText('Explain')
   await select('客户端')
+  await expect(page.locator('.client').filter({ hasText: 'Claude Desktop' })).toContainText(
+    'MCP 握手待验证',
+  )
   for (const n of ['Codex', 'Claude Desktop', 'Cursor', 'Gemini CLI'])
     await page.locator('.client').filter({ hasText: n }).click()
   await snap('clients')
@@ -71,6 +78,46 @@ test('desktop workflows against the isolated Go backend', async ({ page }) => {
   await btn('恢复').first().click()
   await btn('确认恢复').click()
   await expect(page.locator('.backup-row')).toHaveCount(3)
+
+  // A client rewrites its file after Harbor syncs. Only edit a known JSON
+  // file inside this test host's disposable home.
+  const json = page
+    .locator('.backup-row small')
+    .filter({ hasText: /\.json$/ })
+    .first()
+  const path = await json.innerText()
+  const inside = relative(realpathSync(tmpdir()), realpathSync(path)).split(sep)
+  expect(inside[0]).toMatch(/^harbor-e2e-[0-9]+$/)
+  expect([
+    'home/.gemini/settings.json',
+    'home/.cursor/mcp.json',
+    'config/Claude/claude_desktop_config.json',
+  ]).toContain(inside.slice(1).join('/'))
+  const app = JSON.parse(readFileSync(path, 'utf8'))
+  expect(app.mcpServers['harbor-toolbox']).toBeTruthy()
+  app.appearance = { dark: true }
+  app.mcpServers.existing = { command: 'client-managed' }
+  const edited = JSON.stringify(app, null, 2) + '\n'
+  writeFileSync(path, edited)
+  await page.keyboard.press('Escape')
+  await btn('备份与恢复').click()
+  const entry = page.locator('.backup-row').filter({ hasText: path })
+  await expect(entry).toContainText('整份恢复已锁定')
+  await entry.getByRole('button', { name: '预览撤销' }).click()
+  const removal = page.getByRole('dialog', { name: '只撤销新增的服务？', exact: true })
+  await expect(removal).toBeVisible()
+  await expect(removal.locator('pre')).toContainText('harbor-toolbox')
+  await expect(removal).not.toContainText('client-managed')
+  await removal.getByRole('button', { name: '备份并撤销', exact: true }).click()
+  await expect(removal).not.toBeVisible()
+  await expect(entry).toContainText('查看可恢复条目')
+  const preserved = JSON.parse(readFileSync(path, 'utf8'))
+  expect(preserved.appearance).toEqual({ dark: true })
+  expect(preserved.mcpServers).toEqual({ existing: { command: 'client-managed' } })
+  await entry.getByRole('button', { name: '恢复', exact: true }).click()
+  await btn('确认恢复').click()
+  await expect(entry).toHaveCount(0)
+  expect(readFileSync(path, 'utf8')).toBe(edited)
   await page.keyboard.press('Escape')
   await select('诊断')
   await btn('运行诊断').click()

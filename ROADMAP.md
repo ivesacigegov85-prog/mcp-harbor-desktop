@@ -1,20 +1,27 @@
 # Roadmap
 
-## Implemented in the 0.3.0 preview
+One local library for AI extensions, from discovery to a safe move to a new computer. Keep daily management free and usable without an account.
 
-- [x] **0.1** Local management, protocol checks, logs and initial client adapters.
-- [x] **0.2** Discovery, confirmed installation, multi-client plans, backups and restore.
-- [x] **0.3** Doctor, Playground, profiles, migration, monitoring and rollback.
-- [x] Early 1.0 work includes desktop packaging scripts, a bilingual UI and compile-time extension points.
+## Available in 1.0.0
 
-## Before 1.0
+- [x] **0.1** Manage stdio services and remote connections, inspect capabilities, review activity and configure clients.
+- [x] **0.2** Search real Registry metadata, review installs, preview multi-client changes and recover original files.
+- [x] **0.3** Diagnose servers, inspect schemas and results, migrate profiles, monitor processes and restore verified configurations.
+- [x] **1.0** Save a wishlist, manage downloads and updates, cancel an install and keep unrelated client edits on removal. Build native Windows, macOS and Linux packages and test them with the same portable profile.
 
-- [ ] Verify installation, upgrades, tray recovery, credential access and uninstall on Windows 11, macOS and Linux, including common non-English home paths and clean machines.
-- [ ] Exercise every client version with a separate disposable client account. Validate VS Code’s two configuration targets and avoid double registration.
-- [ ] Validate managed installs with live publisher packages across Node, Python, uv and Docker. Add better handling for PyPI version constraints, CPU architecture and Docker digests.
-- [ ] Add authenticated remote interoperability where the client offers a secure secret reference. Evaluate OAuth separately with explicit user consent.
-- [ ] Test slow servers, process descendants and interrupted multi-file writes. Add explicit recovery for abandoned package directories and interrupted upgrades.
-- [ ] Review accessibility, dependency notices, translation coverage, performance and the extension compatibility contract.
-- [ ] Confirm the brand and distribution rights. Obtain approval before signing, notarization, paid resources, account changes or publication.
+[Verification status](docs/TESTING.md) records which platforms, versions and client operations have run. The version identifies a private build. Publication is a separate decision.
 
-A platform stays marked unverified until there is evidence from that platform. The project will keep local management usable without an account.
+## Maintenance priorities
+
+1. **Installation confidence.** Improve compatibility reporting for Python wheels and PEP 440, Docker image digests and dependency provenance. Add recovery for package directories abandoned by a power loss. Preserve explicit authorization for each install.
+2. **Client compatibility.** Track the VS Code Local transition. Extend read-only diagnostics for stale client launch references. Test client authorization and secure credential references only with explicit opt-in. Keep signed-out and authenticated results separate.
+3. **Library management.** Add local saved searches, clearer package version history and optional filters for CPU type and runtime. Preserve source attribution, offline access and per-profile boundaries.
+4. **Platform coverage.** Add Windows 11 x64, additional Linux distributions and macOS versions. Exercise screen readers, tray menus, OS updates, network interruption and long-running sessions on target systems.
+5. **Extension ecosystem.** Maintain reviewed source-level adapters, registries, templates and translations. Publish interface compatibility fixtures and review requirements before considering any external loader.
+
+## Before wider distribution
+
+- Review the project name, dependency notices and security model.
+- Sign and notarize appropriate builds only with maintainer authorization. Do not bypass OS policy.
+- Obtain approval for new accounts, paid services, public tags, releases and repository visibility changes.
+- Keep release evidence and signed checksums with every publicly distributed version.

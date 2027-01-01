@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+profile=/etc/apparmor.d/mcp-harbor
+if [ "$1" = remove ] && [ -f "$profile" ] && [ -f /etc/apparmor.d/abi/4.0 ] &&
+   command -v aa-enabled >/dev/null && aa-enabled --quiet &&
+   [ ! -e /etc/apparmor.d/disable/mcp-harbor ]; then
+    if grep -q '^/usr/bin/mcp-harbor ' /sys/kernel/security/apparmor/profiles; then
+        apparmor_parser -R "$profile"
+    fi
+fi
+exit 0

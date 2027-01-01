@@ -44,6 +44,7 @@ import { Playground } from './Playground'
 import { Clients } from './Clients'
 import { Diagnostics, Logs, Settings } from './Settings'
 import { ServerEditor } from './Editor'
+import { useDownloads, Downloads, TransfersButton } from './Downloads'
 
 const sections = [
   ['overview', LayoutDashboard, '概览', 'Overview'],
@@ -88,6 +89,12 @@ export function App() {
     seq = useRef(0),
     lastActive = useRef(''),
     lastSample = useRef(0)
+  const opened = !!view
+  useEffect(() => {
+    if (!opened) return
+    const frame = requestAnimationFrame(() => void api('opened').catch(() => {}))
+    return () => cancelAnimationFrame(frame)
+  }, [opened])
   const lang = view?.prefs.language ?? 'zh',
     t = translate(lang)
   const dark = view?.prefs.theme === 'dark' || (view?.prefs.theme === 'system' && prefersDark)
@@ -130,6 +137,7 @@ export function App() {
       if (version === seq.current) setOffline(e instanceof Error ? e : new Error('internal'))
     }
   }, [])
+  const transfers = useDownloads(t, view?.active ?? '', refresh, notify)
   useEffect(() => {
     void refresh()
     const timer = setInterval(() => {
@@ -164,6 +172,10 @@ export function App() {
       }
       if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return
       const k = e.key.toLowerCase()
+      if (k === 'j') {
+        e.preventDefault()
+        transfers.show()
+      }
       if (k === 'k') {
         e.preventDefault()
         setQuery('')
@@ -175,10 +187,12 @@ export function App() {
       }
       if (k === ',') {
         e.preventDefault()
+        setFocus('')
         setPage('settings')
       }
       if (/^[1-8]$/.test(k)) {
         e.preventDefault()
+        setFocus('')
         setPage(sections[Number(k) - 1][0])
       }
     }
@@ -358,6 +372,8 @@ export function App() {
     }
   }
   async function update() {
+    if (updating) return
+    transfers.show()
     setUpdating(true)
     try {
       const issues = await api<Record<string, string>>('updates')
@@ -392,6 +408,8 @@ export function App() {
     doctor,
     update,
     updating,
+    install: transfers.install,
+    downloads: transfers.show,
     samples,
     refresh,
     report,
@@ -494,8 +512,9 @@ export function App() {
             >
               <Search />
               {t('搜索服务与页面', 'Search servers & pages')}
-              <kbd>Ctrl K</kbd>
+              <kbd>{view.platform.startsWith('darwin') ? '⌘ K' : 'Ctrl K'}</kbd>
             </button>
+            <TransfersButton center={transfers} />
             <IconBtn
               label={t('Switch to English', '切换到中文')}
               onClick={() => prefs({ language: lang === 'zh' ? 'en' : 'zh' })}
@@ -516,6 +535,7 @@ export function App() {
             </div>
           </main>
         </div>
+        {transfers.open && <Downloads center={transfers} />}
         {editor && <ServerEditor data={editor} close={() => setEditor(undefined)} />}
         {searchOpen && (
           <Modal title={t('快速查找', 'Quick search')} close={() => setSearchOpen(false)} size="small">
@@ -548,7 +568,7 @@ export function App() {
               <button onClick={() => edit()}>
                 <Plus />
                 {t('添加服务', 'Add server')}
-                <kbd>Ctrl N</kbd>
+                <kbd>{view.platform.startsWith('darwin') ? '⌘ N' : 'Ctrl N'}</kbd>
               </button>
             </div>
           </Modal>

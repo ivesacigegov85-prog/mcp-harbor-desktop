@@ -625,6 +625,7 @@ export function Settings() {
             {[
               [t('快速查找', 'Search'), 'Ctrl K'],
               [t('添加服务', 'Add server'), 'Ctrl N'],
+              [t('下载与更新', 'Downloads and updates'), 'Ctrl J'],
               [t('切换页面', 'Navigate'), 'Ctrl 1–8'],
               [t('设置', 'Settings'), 'Ctrl ,'],
             ].map(([k, v]) => (
@@ -727,6 +728,12 @@ export function Settings() {
               <h3>
                 {migrate.name} · {migrate.from}
               </h3>
+              {migrate.saved?.length ? (
+                <p>
+                  {t('心愿单', 'Wishlist')} · {migrate.saved.length}{' '}
+                  {t('项，仅含目录标识', 'items, registry IDs only')}
+                </p>
+              ) : null}
               {migrate.servers.map((s) => (
                 <div key={s.id}>
                   <ServerName server={s} />

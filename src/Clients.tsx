@@ -68,6 +68,42 @@ export function Clients() {
       setPending(false)
     }
   }
+  async function detach(b: Backup) {
+    setPending(true)
+    setErr(undefined)
+    try {
+      const review = await api<{ token: string; keys: string[] }>('detach', { id: b.id })
+      if (
+        !(await confirm({
+          title: t('只撤销新增的服务？', 'Remove just the added entries?'),
+          label: t('备份并撤销', 'Back up & remove'),
+          danger: true,
+          body: (
+            <>
+              <p>
+                {t(
+                  '将备份最新的配置，然后移除以下条目。客户端的其他修改会保留。',
+                  'Back up the current file and remove these entries. Other changes will be preserved.',
+                )}
+              </p>
+              <code>{b.path}</code>
+              <pre>{review.keys.map((k) => '− ' + k).join('\n')}</pre>
+            </>
+          ),
+        }))
+      )
+        return
+      await api('detach', { id: b.id, token: review.token })
+      await history()
+      await load()
+      await refresh()
+      notify(t('新增条目已撤销，其余更改已保留。', 'Added entries removed. Other changes preserved.'))
+    } catch (e) {
+      setErr(e)
+    } finally {
+      setPending(false)
+    }
+  }
   async function undo(b: Backup) {
     if (
       !(await confirm({
@@ -193,6 +229,22 @@ export function Clients() {
                   {c.name} <span className="format">{c.format.toUpperCase()}</span>
                 </h3>
                 <small title={c.path}>{c.path}</small>
+                {c.id === 'desktop' && (
+                  <small className="muted client-support">
+                    {t(
+                      '免登录已验证配置保留，MCP 握手待验证。',
+                      'Settings retained when signed out. MCP handshake pending verification.',
+                    )}
+                  </small>
+                )}
+                {c.id === 'vscode-local' && (
+                  <small className="muted client-support">
+                    {t(
+                      '旧版兼容，建议新配置使用上方 Copilot。',
+                      'Legacy editor format. Use Copilot for new configurations.',
+                    )}
+                  </small>
+                )}
                 {c.problem && <div className="error-text">{problem(c.problem, t)}</div>}
               </div>
               <div className="client-right">
@@ -297,15 +349,34 @@ export function Clients() {
                     {clients.find((c) => c.id === b.client)?.name} · {stamp(b.when, true)}
                   </h3>
                   <small>{b.path}</small>
+                  {b.changed && (
+                    <p className="mini muted">
+                      {t(
+                        '文件已有其他修改，整份恢复已锁定。',
+                        'File changed since backup. Full restore is blocked.',
+                      )}
+                    </p>
+                  )}
                   <details>
-                    <summary>{t('查看将撤销的改动', 'See changes to undo')}</summary>
+                    <summary>
+                      {b.removal
+                        ? t('查看可恢复条目', 'Entries to restore')
+                        : t('查看将撤销的改动', 'See changes to undo')}
+                    </summary>
                     <pre>{b.added}</pre>
                   </details>
                 </div>
-                <Btn onClick={() => undo(b)}>
-                  <Undo2 />
-                  {t('恢复', 'Restore')}
-                </Btn>
+                {b.changed && !b.removal ? (
+                  <Btn disabled={pending} onClick={() => detach(b)}>
+                    <FileDiff />
+                    {t('预览撤销', 'Review removal')}
+                  </Btn>
+                ) : (
+                  <Btn disabled={pending || b.changed} onClick={() => undo(b)}>
+                    <Undo2 />
+                    {t('恢复', 'Restore')}
+                  </Btn>
+                )}
               </div>
             ))
           )}

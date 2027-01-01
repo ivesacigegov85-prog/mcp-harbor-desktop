@@ -12,9 +12,11 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-A local desktop application to find, install, run, diagnose and share Model Context Protocol servers across AI clients. Core features are free under the [MIT license](LICENSE). No Harbor account or hosted backend is required.
+Build a personal library of AI tools. Browse the official MCP Registry, save a server to a wishlist, install a version you choose, connect it to several clients and take your profile to another computer. Harbor runs locally, requires no Harbor account and is free under the [MIT license](LICENSE).
 
-**0.3.0 preview.** Windows 10 x64 has been exercised on a desktop. See the [platform matrix](docs/TESTING.md) before using any other package. This independent project has no affiliation with the similarly named [MCP Harbor directory](https://mcpharbor.app/).
+**1.0.0 · [Download for Windows, macOS or Linux](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1-builds)** · [Installation and SHA-256](docs/INSTALL.md) · [What we verified](docs/TESTING.md)
+
+The packages are in the repository’s separate builds branch. Windows builds are unsigned. macOS apps are ad hoc signed and unnotarized. This independent project has no affiliation with the similarly named [MCP Harbor directory](https://mcpharbor.app/).
 
 ![The running desktop interface with three bundled servers, two live processes and recent activity](docs/media/overview.png)
 
@@ -22,9 +24,13 @@ The screenshot uses an isolated profile with the three bundled servers. The read
 
 ## Install
 
-- **Windows x64** — [installer, portable archive and checksums](docs/INSTALL.md). The main program uses Microsoft WebView2. No Go, Node or Python installation is needed to run Harbor and its bundled tools.
-- **macOS and Linux** — [experimental packages and native build requirements](docs/INSTALL.md). Target-device validation is pending. Unsigned previews can be blocked by platform policy.
-- **From source** — follow the [developer guide](docs/DEVELOPMENT.md). [Desktop CI](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/workflows/desktop.yml) builds artifacts when run. No public release is implied.
+| System | Package | Requirements |
+| --- | --- | --- |
+| Windows x64 and ARM64 | [Per-user setup or portable ZIP](docs/INSTALL.md#windows) | Microsoft WebView2 |
+| macOS Apple silicon and Intel | [DMG](docs/INSTALL.md#macos) | Tested on macOS 15. Check local signing policy |
+| Linux x64 and ARM64 | [Debian package or tarball](docs/INSTALL.md#linux) | GTK 4, WebKitGTK 6, an unlocked Secret Service |
+
+For the bundled tools there is no need to install Go, Node.js or Python. See [build from source](docs/DEVELOPMENT.md) and [tested OS versions](docs/TESTING.md).
 
 Third-party servers can require their own runtimes, accounts, permissions and paid APIs. No third-party server is installed automatically on first launch.
 
@@ -33,11 +39,11 @@ Third-party servers can require their own runtimes, accounts, permissions and pa
 1. In **Overview**, click the play button next to **Harbor Toolbox**. Switch language from the top bar if needed.
 2. Open **Playground**, select **text_stats**, enter `{"text":"Hello Harbor"}` and choose **Call tool**. Check the target and parameters before approving. The response includes byte and character counts.
 3. Open **Diagnostics** and run **MCP Doctor**. Inspect the protocol, tool count, local runtimes and client file status. A stopped server can be checked temporarily. The Doctor never calls its tools.
-4. In **Clients**, choose servers and target files. Close the target apps, review the additions, then choose **Back up & apply**. Reload the clients. Use **Backups & restore** to undo an unchanged file.
+4. In **Clients**, choose servers and target files. Close the target apps, review the additions, then choose **Back up & apply**. Reload the clients. Open **Backups** to restore an unchanged file. If the client has rewritten it, review selective removal.
 5. To connect a real remote server, open **Discover** and review the [OpenAI Docs](https://developers.openai.com/learn/docs-mcp) template. To install a local package, search the official directory, choose a source and check the version, commands and destination before approving.
 
 <details open>
-<summary><strong>Recorded walkthrough</strong> · start → inspect → approve → diagnose</summary>
+<summary><strong>Recorded walkthrough</strong> · start → discover → inspect → approve → diagnose</summary>
 
 ![Actual application frames showing the Toolbox, a confirmed text tool call, diagnosis and a language and theme switch](docs/media/walkthrough.gif)
 
@@ -46,7 +52,10 @@ The sequence uses real UI captures and an isolated backend. It skips waiting bet
 </details>
 
 <details>
-<summary>Dark mode and MCP Doctor</summary>
+<summary>Discovery, compact layout, dark mode and MCP Doctor</summary>
+
+![Browse servers, save a listing or use the offline collection](docs/media/discover.png)
+![Dark mode at 760 pixels](docs/media/discover-compact.png)
 
 ![Dark overview](docs/media/dark.png)
 ![Doctor results in Chinese](docs/media/doctor.png)
@@ -60,9 +69,10 @@ The sequence uses real UI captures and an isolated backend. It skips waiting bet
 | My Servers | Add commands or URLs, group, tag, favorite and batch-control servers. View current health, uptime, errors, latency and available direct-process CPU and memory. |
 | Discover | Search the [official Registry](https://modelcontextprotocol.io/registry/about), filter by category, inspect repository, source, package and platform metadata. Popular ranks a disclosed sample by observed GitHub stars. Missing data stays unknown. |
 | Install and update | Preview version-pinned npm or PyPI installs, or a tagged Docker pull. Check prerequisites, inspect the exact argument list and approve. User commands can also invoke npx, Python, uv and uvx. |
+| Downloads and updates | Press Ctrl J to see this session’s installs, cancel a running job, review an upgrade or reinstall a migrated package. A wishlist belongs to the selected profile. |
 | MCP Doctor | Check the runtime, variables, transport, negotiated protocol and capabilities. See bilingual fixes and export a redacted report. |
 | Universal MCP Profile | Select multiple servers and clients. Preview additive changes, keep encrypted backups and reject conflicts or a file changed after preview. |
-| MCP Migration | Export without protected values. Import into a new profile, review paths and missing runtimes, reinstall managed packages and rebind credentials. |
+| MCP Migration | Export the library and wishlist without protected values. Import into a new profile, review paths and missing runtimes, reinstall managed packages and rebind credentials. |
 | Rollback | Restore a previously verified launch configuration, compare named snapshots, or undo a client file change. These are separate operations. |
 | Playground and Logs | Inspect tools, resources, prompts and schemas. Validate JSON and confirm each request. Search events without retaining raw tool input or response bodies. |
 
@@ -79,17 +89,17 @@ The [research report in Chinese](docs/RESEARCH.zh-CN.md) compares 14 projects an
 
 ## Client compatibility
 
-| Client target | File format | stdio | Streamable HTTP | Older SSE |
-| --- | --- | :---: | :---: | :---: |
-| OpenAI Codex | TOML | ✓ | ✓ | — |
-| Claude Desktop | JSON | ✓ | — | — |
-| Claude Code | JSON | ✓ | ✓ | ✓ |
-| Cursor | JSON | ✓ | ✓ | ✓ |
-| VS Code · Copilot | JSON | ✓ | ✓ | ✓ |
-| VS Code · Local | JSONC | ✓ | ✓ | ✓ |
-| Gemini CLI | JSON | ✓ | ✓ | ✓ |
+| Client target | Format | stdio | HTTP | Legacy SSE | Observed with a real client, signed out |
+| --- | --- | :---: | :---: | :---: | --- |
+| OpenAI Codex | TOML | ✓ | ✓ | — | CLI discovered tools and resources |
+| Claude Desktop | JSON | ✓ | — | — | Windows app retained the entry. **Handshake pending** |
+| Claude Code | JSON | ✓ | ✓ | ✓ | CLI discovered tools on all three transports |
+| Cursor | JSON | ✓ | ✓ | ✓ | Cursor Agent found tools, resources and prompts |
+| VS Code · Copilot | JSON | ✓ | ✓ | ✓ | Copilot CLI listed and read user entries |
+| VS Code · Local | JSONC | ✓ | ✓ | Fallback | Editor CLI rewrote the file and preserved entries |
+| Gemini CLI | JSON | ✓ | ✓ | ✓ | Initialization and ping on all three transports |
 
-A check means Harbor can generate that file entry. All seven targets have isolated file round-trip tests. Codex CLI additionally parsed generated local and remote entries on the test machine. The other clients have not been exercised end to end. Select the correct VS Code harness. Remote entries with protected headers stay in Harbor. See [exact paths and restrictions](docs/ADAPTERS.md).
+Columns indicate configuration support. HTTP means Streamable HTTP. VS Code Local uses HTTP negotiation for legacy URLs. Select the appropriate VS Code target. Protected remote headers stay in Harbor. See [client paths and restrictions](docs/ADAPTERS.md) and [exact versions and checks](docs/TESTING.md). The tests do not cover authenticated AI conversations.
 
 ## Local operation and safety
 
@@ -107,7 +117,7 @@ Use protected fields for sensitive values. A third-party command has your accoun
 
 **How do I recover from an update?** A failed managed install keeps the previous catalog entry. If the new version starts incorrectly, use the server menu’s rollback option after a successful earlier check. Restore a client file separately. A snapshot does not contain package binaries.
 
-**Which shortcuts work?** Ctrl K searches, Ctrl N adds a server, Ctrl 1–8 navigates, Ctrl comma opens settings and Esc closes dialogs. Use Command on macOS.
+**Which shortcuts work?** Ctrl J opens downloads, Ctrl K searches, Ctrl N adds a server, Ctrl 1–8 navigates, Ctrl comma opens settings and Esc closes dialogs. Use Command on macOS.
 
 ## Project
 

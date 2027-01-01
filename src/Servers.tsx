@@ -61,7 +61,7 @@ import { eventName, problem } from './i18n'
 
 function UpdateButton() {
   const { view, t, updating, update } = useApp()
-  const available = view.servers.some((s) => s.package)
+  const available = view.servers.some((s) => s.package?.slot && !s.review)
   return (
     <Btn
       onClick={update}
@@ -205,7 +205,7 @@ function Resources() {
   )
 }
 export function Overview() {
-  const { t, view, edit, navigate, doctor, doctorBusy } = useApp()
+  const { t, view, edit, navigate, doctor, doctorBusy, downloads } = useApp()
   const states = Object.values(view.stats)
   const stats = [
     {
@@ -252,7 +252,11 @@ export function Overview() {
       </Heading>
       <div className="stats">
         {stats.map(({ title, value, Icon, key, color }) => (
-          <button className={'card stat ' + color} key={key} onClick={() => navigate('servers', key)}>
+          <button
+            className={'card stat ' + color}
+            key={key}
+            onClick={() => (key === 'updates' ? downloads() : navigate('servers', key))}
+          >
             <div className="tile">
               <Icon />
             </div>

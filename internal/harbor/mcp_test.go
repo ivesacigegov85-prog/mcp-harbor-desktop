@@ -14,6 +14,12 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	if len(os.Args) == 3 && os.Args[1] == "--qa-toolbox" {
+		if tracedToolbox(os.Args[2]).Run(context.Background(), &mcp.StdioTransport{}) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 3 && os.Args[1] == "--test-idle" {
 		if os.Args[2] == "worker" {
 			if n, _ := os.Stdin.Read(make([]byte, 1)); n != 1 {

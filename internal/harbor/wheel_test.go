@@ -48,6 +48,7 @@ func TestPythonLocalWheel(t *testing.T) {
 	if os.Getenv("HARBOR_PYTHON_TEST") != "1" {
 		t.Skip("opt-in local wheel and virtual environment check")
 	}
+	temporaryRuntimeHome(t)
 	h := mockHome(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()

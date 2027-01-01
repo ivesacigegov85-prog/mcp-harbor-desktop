@@ -26,7 +26,7 @@ import type { Editor } from './workspace'
 import { problem } from './i18n'
 type Mode = 'local' | 'remote' | 'package'
 export function ServerEditor({ data, close }: { data: Editor; close: () => void }) {
-  const { t, refresh, notify, navigate } = useApp()
+  const { t, refresh, notify, navigate, install } = useApp()
   const [s, setS] = useState<Server>(data.server)
   const [meta, setMeta] = useState<Package>(
     data.server.package ?? { kind: 'npm', name: '', version: '' },
@@ -93,16 +93,16 @@ export function ServerEditor({ data, close }: { data: Editor; close: () => void 
         }
       }
       if (plan) {
-        await api('install', { token: plan.token, confirmed: true })
-      } else await api('save', { server: draft, confirmed: true })
+        if (!plan.token || !plan.server.package) throw Error('invalid')
+        close()
+        void install(plan)
+        return
+      }
+      await api('save', { server: draft, confirmed: true })
       await refresh()
       close()
-      if (!existing || installing) navigate('servers')
-      notify(
-        plan
-          ? t('已安装，可启动并检查连接。', 'Installed. Start the server to check it.')
-          : t('配置已保存。', 'Configuration saved.'),
-      )
+      if (!existing) navigate('servers')
+      notify(t('配置已保存。', 'Configuration saved.'))
     } catch (e) {
       setErr(e)
     } finally {
@@ -191,7 +191,10 @@ export function ServerEditor({ data, close }: { data: Editor; close: () => void 
                 </div>
                 <div>
                   <dt>{t('运行时要求', 'Required runtime')}</dt>
-                  <dd>{plan.meta.engine || t('未声明', 'Not specified')}</dd>
+                  <dd>
+                    {plan.meta.engine || t('未声明', 'Not specified')}
+                    {plan.meta.npmEngine && ' · npm ' + plan.meta.npmEngine}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('操作系统', 'Platform')}</dt>
@@ -199,12 +202,18 @@ export function ServerEditor({ data, close }: { data: Editor; close: () => void 
                     {plan.meta.platforms?.join(', ') || t('未声明限制', 'No declared restriction')}
                   </dd>
                 </div>
+                {!!plan.meta.architectures?.length && (
+                  <div>
+                    <dt>{t('处理器架构', 'CPU architecture')}</dt>
+                    <dd>{plan.meta.architectures.join(', ')}</dd>
+                  </div>
+                )}
               </dl>
               <div className="checks">
                 {plan.runtimes.map((r) => (
                   <span key={r.name} className={'tag ' + (r.available ? 'green' : 'red')}>
                     {r.available ? <Check /> : <X />}
-                    {r.name} {r.version}
+                    {r.name} {r.version} {r.arch}
                   </span>
                 ))}
               </div>
