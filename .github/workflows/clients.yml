@@ -1,0 +1,77 @@
+name: Real client checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ['verify-clients-v1']
+permissions:
+  contents: read
+concurrency:
+  group: client-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  interop:
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Cursor Agent and a temporary MCP home
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/agent.tar.gz" https://downloads.cursor.com/lab/2026.12.29-c9d2c23/linux/x64/agent-cli-package.tar.gz
+          echo "64a6693919b85003f8af5da9485cd2e6ab1c1ded45f8ba72fa29eee65bebcf56  $RUNNER_TEMP/agent.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/agent"
+          tar -xzf "$RUNNER_TEMP/agent.tar.gz" -C "$RUNNER_TEMP/agent"
+          export HARBOR_QA_CURSOR="$(find "$RUNNER_TEMP/agent" -name cursor-agent -type f -print -quit)"
+          test -x "$HARBOR_QA_CURSOR"
+          "$HARBOR_QA_CURSOR" --version
+          "$HARBOR_QA_CURSOR" mcp --help
+          HARBOR_QA_CLIENTS=cursor go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
+      - name: Run the VS Code CLI on generated JSONC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'code.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'editor'
+          curl.exe -fsSL --retry 2 -o $zip https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/VSCode-win32-x64-1.151.1.zip
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne '4e6ab3d7468ea9c0aeb743c81a38af44031605be9e410f62d6f830ed5e46d75a') { throw 'Code archive check failed' }
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip,$dest)
+          $env:HARBOR_QA_CODE_CLI = Join-Path $dest 'resources\app\out\cli.js'
+          $env:HARBOR_QA_VSCODE_LOCAL = Join-Path $dest 'Code.exe'
+          $env:HARBOR_QA_CLIENTS = 'vscode-local'
+          go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
+      - name: Claude Desktop standalone app in disposable Windows session
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'Claude.nupkg'
+          $dest = Join-Path $env:RUNNER_TEMP 'desktop'
+          curl.exe -fsSL --retry 2 -o $zip https://downloads.claude.ai/releases/win32/x64/AnthropicClaude-20.12914.0-full.nupkg
+          if ($LASTEXITCODE -or (Get-FileHash $zip -Algorithm SHA1).Hash -ne 'F7B1580C17BAC46ACEE4C0DD7FDD71E7F156F1FD') { throw 'Claude archive check failed' }
+          (Get-FileHash $zip -Algorithm SHA256).Hash
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip,$dest)
+          $binary = Get-ChildItem -LiteralPath $dest -Recurse -File -Filter 'claude.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          if (!$binary) {throw 'Missing Claude Desktop'}
+          $signature = Get-AuthenticodeSignature -LiteralPath $binary.FullName
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*Anthropic*') {throw 'Desktop signature mismatch'}
+          $binary.VersionInfo | Select-Object ProductName,FileVersion
+          $env:HARBOR_QA_DESKTOP=$binary.FullName
+          $env:HARBOR_QA_CLIENTS='desktop'
+          go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
