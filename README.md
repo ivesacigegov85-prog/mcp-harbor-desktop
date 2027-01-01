@@ -8,3 +8,7 @@ Windows 10 x64 已实机测试，Windows 11 未实测。Windows 需要 WebView2�
 
 - [MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe](./MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe)
 - [MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip](./MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip)
+- [MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb](./MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb)
+- [MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb](./MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb)
+- [MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip](./MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip)
+- [MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip](./MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip)
