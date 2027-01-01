@@ -12,9 +12,11 @@
   <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
-在本机搜索、安装、配置和调试 MCP 服务，把验证通过的配置应用到多个 AI 客户端。核心功能免费，采用 [MIT 许可证](LICENSE)。无需注册 Harbor 账户，日常本地管理无需中心服务器。
+把常用的 AI 扩展放在自己的工具库里。从官方 MCP 目录查找服务，加入心愿单，确认后安装，分发到多个客户端。更换电脑时，可以带走配置和心愿单。核心功能免费，采用 [MIT 许可证](LICENSE)。本地管理无需注册 Harbor 账户，也无需中心服务器。
 
-**0.3.0 预览版**已在 Windows 10 x64 实机运行。其他系统的验证状态请看[平台清单](docs/TESTING.md)。名称暂用 MCP Harbor Desktop，与已有的 [MCP Harbor 目录](https://mcpharbor.app/) 无隶属关系。
+**1.0.0 · [下载 Windows、macOS 或 Linux 版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1-builds)** · [安装与校验](docs/INSTALL.md) · [验证范围](docs/TESTING.md)
+
+安装包单独保存在构建分支。Windows 版尚无发行者签名，macOS 版只有本地签名，未公证。项目独立开发，与已有的 [MCP Harbor 目录](https://mcpharbor.app/) 无隶属关系。
 
 ![中文概览界面，显示三个内置服务、两个运行中的本地进程和实际资源采样](docs/media/overview-zh.png)
 
@@ -22,9 +24,13 @@
 
 ## 下载与安装
 
-- Windows x64 可选[安装包或便携包](docs/INSTALL.md)。主程序使用系统 WebView2。使用内置工具无需安装 Go、Node.js、Python 或 Docker。
-- macOS 与 Linux 有[实验构建和原生构建说明](docs/INSTALL.md)。目标系统实机验证仍待完成。未签名程序可能被系统策略拦截。
-- 开发者可以阅读[开发文档](docs/DEVELOPMENT.md)自行构建，或在授权后使用 [Desktop CI](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/workflows/desktop.yml) 生成构建产物。
+| 系统 | 下载形式 | 运行条件 |
+| --- | --- | --- |
+| Windows x64、ARM64 | [当前用户安装包或便携 ZIP](docs/INSTALL.md#windows) | Microsoft WebView2 |
+| macOS Apple 芯片、Intel | [DMG 磁盘映像](docs/INSTALL.md#macos) | 已在 macOS 15 验证，注意系统签名策略 |
+| Linux x64、ARM64 | [Debian 安装包或 tar.gz](docs/INSTALL.md#linux) | GTK 4、WebKitGTK 6、已解锁的 Secret Service |
+
+主程序和内置工具无需 Go、Node.js 或 Python。另见[源码构建](docs/DEVELOPMENT.md)和[已验证的具体系统版本](docs/TESTING.md)。
 
 首次启动不安装第三方服务。你选用的外部服务可能需要额外运行时、账户、权限或付费 API。
 
@@ -33,11 +39,11 @@
 1. 在 **概览** 找到 **Harbor Toolbox**，点右侧三角按钮，等状态变为“运行中”。
 2. 进入 **调试工作台**，选择 **text_stats**，输入 `{"text":"你好，Harbor"}`。点“调用工具”，检查目标和参数后确认。结果会显示字符数、字节数等。
 3. 打开 **诊断**，运行 **MCP Doctor**，查看协议、工具数量、运行时和客户端配置。检查已停止的服务时会临时建立连接，诊断结束后关闭。诊断不调用工具。
-4. 打开 **客户端**，选择服务和目标客户端。先关闭目标程序，再“预览更改”，核对路径与新增内容后“备份并应用”。重新加载客户端即可。撤销时打开“备份与恢复”。
+4. 打开 **客户端**，选择服务和目标客户端。先关闭目标程序，再“预览更改”，核对路径与新增内容后“备份并应用”。重新加载客户端即可。撤销时打开“备份与恢复”。如果客户端已改写文件，可以预览只撤销 Harbor 新增的条目。
 5. 想尝试远程服务，可以在 **发现** 中打开 [OpenAI Docs](https://developers.openai.com/learn/docs-mcp) 模板。安装本地软件包时，请先查看来源、版本、实际命令、影响目录和权限。
 
 <details open>
-<summary><strong>实际操作演示</strong> · 启动、调试、确认、诊断与主题切换</summary>
+<summary><strong>实际操作演示</strong> · 启动、发现、调试、确认、诊断与主题切换</summary>
 
 ![真实软件操作演示，展示内置服务启动、工具请求与返回结果、诊断及双语切换](docs/media/walkthrough.gif)
 
@@ -46,7 +52,10 @@
 </details>
 
 <details>
-<summary>深色主题与诊断报告</summary>
+<summary>发现中心、窄窗口、深色主题与诊断报告</summary>
+
+![官方目录、快捷搜索和离线工具](docs/media/discover.png)
+![760 像素的深色窗口](docs/media/discover-compact.png)
 
 ![英文深色概览](docs/media/dark.png)
 ![中文版诊断页](docs/media/doctor.png)
@@ -60,9 +69,10 @@
 | 我的服务 | 添加本地命令或远程 URL，启动、停止、重启、批量处理、分组、收藏和打标签。查看状态、运行时长、延迟、错误次数及可采集的 CPU 和内存数据 |
 | 发现中心 | 主动搜索[官方 Registry](https://modelcontextprotocol.io/registry/about)，按分类过滤，查看仓库、包、版本、运行条件和许可证。热门页按明确样本的真实 GitHub 星标排序，未提供的数据标记缺失 |
 | 安装与更新 | 核对依赖、版本、系统限制、来源和命令后安装固定版本的 npm、PyPI 包或带标签的 Docker 镜像。可添加 npx、Python、uv、uvx 等已有命令 |
+| 下载与更新 | 按 Ctrl J 查看本次安装、取消进行中的任务、检查更新或恢复迁移来的安装。每套方案有独立心愿单 |
 | MCP Doctor | 检查启动条件、必填变量、连接、协议和实际能力，提供中英修复提示及去敏报告 |
 | Universal MCP Profile | 将多个服务配置到多个兼容客户端。预览新增项，写前自动备份，同名冲突和外部修改会阻止覆盖 |
-| MCP Migration | 导出配置时排除凭据。目标设备创建新方案，检查路径、补齐运行环境、重新安装托管包、绑定敏感字段 |
+| MCP Migration | 迁移方案和心愿单时排除受保护字段的值。目标设备创建新方案，检查路径、补齐运行环境、重新安装托管包、绑定敏感字段 |
 | 回滚与快照 | 恢复最近通过协议校验的服务配置，比较和恢复方案快照，或单独恢复客户端文件 |
 | 调试与日志 | 查看工具、资源、提示词和参数结构，校验 JSON，确认后调用。检索事件和调用历史，不把原始参数和结果写入历史 |
 
@@ -79,17 +89,17 @@
 
 ## 客户端兼容表
 
-| 目标 | 配置格式 | stdio | Streamable HTTP | 旧版 SSE |
-| --- | --- | :---: | :---: | :---: |
-| OpenAI Codex | TOML | ✓ | ✓ | — |
-| Claude Desktop | JSON | ✓ | — | — |
-| Claude Code | JSON | ✓ | ✓ | ✓ |
-| Cursor | JSON | ✓ | ✓ | ✓ |
-| VS Code · Copilot | JSON | ✓ | ✓ | ✓ |
-| VS Code · Local | JSONC | ✓ | ✓ | ✓ |
-| Gemini CLI | JSON | ✓ | ✓ | ✓ |
+| 配置目标 | 格式 | stdio | HTTP | 旧版 SSE | 真实客户端免登录验证 |
+| --- | --- | :---: | :---: | :---: | --- |
+| OpenAI Codex | TOML | ✓ | ✓ | — | CLI 成功发现工具和资源 |
+| Claude Desktop | JSON | ✓ | — | — | Windows 应用保留配置，**握手待验证** |
+| Claude Code | JSON | ✓ | ✓ | ✓ | CLI 三种传输均获取工具列表 |
+| Cursor | JSON | ✓ | ✓ | ✓ | Cursor Agent 列举工具、资源和提示词 |
+| VS Code · Copilot | JSON | ✓ | ✓ | ✓ | Copilot CLI 列出并读取用户配置 |
+| VS Code · Local | JSONC | ✓ | ✓ | 自动协商 | 编辑器 CLI 改写文件后保留配置 |
+| Gemini CLI | JSON | ✓ | ✓ | ✓ | 三种传输均完成初始化和 ping |
 
-勾选表示可以生成对应文件条目。七种目标都通过隔离文件的应用与恢复测试。另用真实 Codex CLI 读取了两种生成配置，其余客户端尚未逐一实机联调。VS Code 请选择正在使用的运行模式。带受保护请求头的远程服务可在本应用中使用，暂不写入客户端。[文件路径与限制](docs/ADAPTERS.md)。
+勾选表示支持生成配置。HTTP 指 Streamable HTTP。VS Code Local 用 HTTP 配置协商旧服务，请根据实际使用的模式选择目标。带受保护请求头的远程服务只在 Harbor 中使用。详见[路径与限制](docs/ADAPTERS.md)和[实测版本与结果](docs/TESTING.md)。没有测试登录后的 AI 对话。
 
 ## 本地运行与隐私
 
@@ -107,7 +117,7 @@
 
 **更新失败怎么办？** 托管包安装失败时保留原配置。新版本运行异常时，在服务菜单中选择“一键回滚”，前提是存在此前成功连接的版本。客户端文件可单独恢复，方案快照不包含已删除的软件包文件。
 
-**有哪些快捷键？** Ctrl K 搜索，Ctrl N 添加，Ctrl 1–8 切换页面，Ctrl 加逗号打开设置，Esc 关闭对话框。macOS 使用 Command 键。
+**有哪些快捷键？** Ctrl J 打开下载与更新，Ctrl K 搜索，Ctrl N 添加，Ctrl 1–8 切换页面，Ctrl 加逗号打开设置，Esc 关闭对话框。macOS 使用 Command 键。
 
 ## 参与项目
 

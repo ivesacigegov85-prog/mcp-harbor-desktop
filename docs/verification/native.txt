@@ -1,0 +1,188 @@
+MCP Harbor Desktop 1.0.0
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720
+Input commit c1e7e7e2598932e2461ee8c945275289d513b28e
+Selected lines only. Timestamps, commands, absolute paths and raw client logs omitted.
+
+check (ubuntu-24.04-arm) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722146
+Ubuntu
+24.04.5
+go version go1.27.5 linux/arm64
+go version go1.27.5 linux/arm64
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (0.93s)
+--- PASS: TestEndToEnd (0.04s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (0.40s)
+safety_test.go:225: Native credential round trip and --launch binding verified on linux
+--- PASS: TestSystemVault (0.03s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> linux/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.02s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.00s)
+coverage: 85.9% of statements
+libgtk-4-1:arm64 4.14.5+ds-0ubuntu0.10
+libwebkitgtk-6.0-4:arm64 2.52.6-0ubuntu0.24.04.2
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified linux arm64
+2645518efd053e3f11376be07a9d1e0ffa2c2dfd9c02f63b151dccf0ecfac230  MCP-Harbor-Desktop-1.0.0-linux-arm64.deb
+71abee43f2fe26408b5ee1b12f71e52dd32c1fdf21a9fe256a3d9fe4b41b281a  MCP-Harbor-Desktop-1.0.0-linux-arm64.tar.gz
+GitHub artifact 18401234117 sha256:d7e8e208c287a942c9925a2569b17474f514c1155d3dbcac07f01bb8b52740ae
+
+check (macos-15-intel) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722486
+go version go1.27.5 darwin/amd64
+go version go1.27.5 darwin/amd64
+ProductVersion:  15.8.3
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (4.16s)
+--- PASS: TestEndToEnd (0.15s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (1.76s)
+safety_test.go:225: Native credential round trip and --launch binding verified on darwin
+--- PASS: TestSystemVault (0.38s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> darwin/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.07s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.01s)
+coverage: 85.7% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified darwin x64
+a36bf8ccfee1a6007f1267e6f1ca0a96ab4f62194811a9c2d70ca09819343a22  MCP-Harbor-Desktop-1.0.0-macos-x64.dmg
+GitHub artifact 18402238976 sha256:ab4ebce3a9dde5b1a5b4c877e14729d823a44e624ab9412f55d70d565ab45259
+
+check (macos-15) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722502
+go version go1.27.5 darwin/arm64
+go version go1.27.5 darwin/arm64
+ProductVersion:  15.8.3
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (1.09s)
+--- PASS: TestEndToEnd (0.04s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (0.44s)
+safety_test.go:225: Native credential round trip and --launch binding verified on darwin
+--- PASS: TestSystemVault (0.14s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> darwin/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.02s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.00s)
+coverage: 85.7% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified darwin arm64
+777598934a20a7158687efaff7740c6cdb6ee5001e7973792122c775936742e6  MCP-Harbor-Desktop-1.0.0-macos-arm64.dmg
+1 skipped
+3 passed (18.9s)
+GitHub artifact 18401983810 sha256:6310e911aea3cb7f932514f67d373f6e14ec437c86cd4ed7e96d66627155b46e
+
+check (windows-11-arm) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722512
+Microsoft Windows 11
+go version go1.27.5 windows/arm64
+go version go1.27.5 windows/arm64
+Microsoft Windows 11 Enterprise
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (6.30s)
+--- PASS: TestEndToEnd (0.13s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (1.69s)
+safety_test.go:225: Native credential round trip and --launch binding verified on windows
+--- PASS: TestSystemVault (0.19s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> windows/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.26s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.06s)
+coverage: 86.4% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified win32 arm64
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+All six uninstall checks passed after 28 ms
+Per-user 1.0.0 to 1.0.0, Start menu, registry, protocol and uninstall verified
+46db579fb7a9289625192ccdf27b8afc7fa9681519afcef55d50cf956bc5d1cd  MCP-Harbor-Desktop-1.0.0-windows-arm64-portable.zip
+66c07c3c0808170c467a891d94734115410836100d49cf58d16eeaa1c35ce184  MCP-Harbor-Desktop-1.0.0-windows-arm64-setup.exe
+GitHub artifact 18402915493 sha256:acf6a3c70938cad22bc392049f657a9f5e1c3a16d4b6656505659166bcb5ac4c
+
+check (ubuntu-24.04) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722529
+Ubuntu
+24.04.5
+go version go1.27.5 linux/amd64
+go version go1.27.5 linux/amd64
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (1.31s)
+--- PASS: TestEndToEnd (0.04s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (0.43s)
+safety_test.go:225: Native credential round trip and --launch binding verified on linux
+--- PASS: TestSystemVault (0.03s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> linux/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.02s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.01s)
+coverage: 85.9% of statements
+runtimes_test.go:101: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestDockerToolbox (7.42s)
+libgtk-4-1:amd64 4.14.5+ds-0ubuntu0.10
+libwebkitgtk-6.0-4:amd64 2.52.6-0ubuntu0.24.04.2
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified linux x64
+bc7e8e081267c00af39a588a8e491474d7e6b24c928d92c2ceb1ab0a990ba236  MCP-Harbor-Desktop-1.0.0-linux-x64.deb
+912e95e8a707f4fcd9a88987ea431b3a2f14855a24b194e6608876245cd5f2b7  MCP-Harbor-Desktop-1.0.0-linux-x64.tar.gz
+1 skipped
+3 passed (10.1s)
+GitHub artifact 18402326135 sha256:9f0a416e8a6bd2ff10d332c9cd48c3d7aaa74a9b2b1c57cff8ad9af0df6272f9
+
+check (windows-2025) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720/job/164557722580
+Microsoft Windows Server 2025
+go version go1.27.5 windows/amd64
+go version go1.27.5 windows/amd64
+Microsoft Windows Server 2025 Datacenter
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+--- PASS: TestOfflineLibraryLifecycle (4.77s)
+--- PASS: TestEndToEnd (0.14s)
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+--- PASS: TestNPXToolbox (1.42s)
+safety_test.go:225: Native credential round trip and --launch binding verified on windows
+--- PASS: TestSystemVault (0.21s)
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> windows/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+--- PASS: TestCrossPlatformTransfer (0.35s)
+--- PASS: TestInstallRefusesRedirectedDirectory (0.09s)
+coverage: 86.3% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified win32 x64
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Encrypted 0.3.0 catalog opened twice without replacement
+Native library ready, single-instance handoff and encrypted reopen verified win32 x64
+All six uninstall checks passed after 26 ms
+Per-user 0.3.0 to 1.0.0, Start menu, registry, protocol and uninstall verified
+12c324a823ca0041c0e9c841c7a8abb0a1c8cc806ff9b11f232221f1c6168968  MCP-Harbor-Desktop-1.0.0-windows-x64-portable.zip
+2ff240d152d5c3deabab6f668003eee8a01bb1c8f3618ed0b24c9b3cedf65e88  MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe
+1 skipped
+3 passed (19.7s)
+GitHub artifact 18402156800 sha256:f744e9806aaa23fdcbcc9300dbfdc66d6064121ce1324d1d968257d62082a558

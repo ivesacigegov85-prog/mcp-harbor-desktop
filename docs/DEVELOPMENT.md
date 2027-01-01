@@ -4,7 +4,7 @@
 
 Use Go 1.27.x, Node 24 with npm and pnpm 11.25.0. The verified toolchain is Go 1.27.5 and Node 24.22.3. The desktop binary uses Wails v3, the official Go MCP SDK, gopsutil, a pure Go SQLite driver and the OS credential store. Product users do not need the development toolchain.
 
-1. On Windows x64 ensure the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed. MSVC is not required for this build. The Go race detector requires a supported C compiler.
+1. On Windows x64 or ARM64 ensure the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed. MSVC is not required for this build. The Go race detector requires a supported C compiler.
 2. On macOS use Xcode Command Line Tools and an unlocked Keychain. On Ubuntu 24.04 use `build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`, a desktop session and an unlocked Secret Service provider. Some desktops require a StatusNotifier host to display the tray. See [Wails documentation](https://wails.io/).
 3. Clone the repository. From its root run the following. Use `pnpm build` before the first Go build because `dist` is embedded.
 
@@ -16,7 +16,7 @@ pnpm build
 go run .
 ```
 
-Running the desktop app opens your real OS profile. Prefer `pnpm run test:ui` for development that involves client writes. For a manually operated disposable session use `go run -tags harness .` after building the UI and open the loopback URL printed by the process. Close the host when finished. The harness uses a temporary directory and volatile key, excludes production bindings and is never a release artifact. `pnpm dev` starts a UI asset server only. It does not implement the native bridge.
+Running the desktop app opens your real OS profile. Prefer `pnpm run test:ui` for development that involves client writes. For a manually operated disposable session use `pnpm build`, `pnpm exec vite build --mode harness`, then `go run -tags harness .` and open the loopback URL printed by the process. Close the host when finished. The production UI compiles out the test RPC branch. Packaging verifies that the bridge markers are absent. Only the isolated renderer in `build/renderer-test` is embedded by `-tags harness`. The harness uses a temporary directory and volatile key, excludes production bindings and is never a release artifact. `pnpm dev` starts a UI asset server only. It does not implement the native bridge.
 
 ## Architecture and ownership
 
@@ -28,7 +28,8 @@ Running the desktop app opens your real OS profile. Prefer `pnpm run test:ui` fo
 | `hub.go`, `mcp.go` | Session ownership, per-server exclusion, health probes, MCP capabilities, schema validation and approved calls |
 | `builtin.go`, `commands.go`, `child_*.go` | Offline MCP utilities, executable resolution, filtered child environment and process flags |
 | `storage.go`, `profiles.go`, `migration.go` | Encrypted records, isolated profiles, secret-free migration and local review |
-| `clients.go` | Seven fixed file destinations, protocol conversion, minimal edits, encrypted preimages, drift checks and restore |
+| `clients.go`, `detach.go` | Seven fixed file destinations, protocol conversion, minimal edits, encrypted preimages, drift checks, selective removal and exact restoration |
+| `saved.go`, `src/Discover.tsx`, `src/Downloads.tsx` | Profile bookmarks, on-demand queries, installer approvals, cancel and update controls |
 | `registry.go`, `install.go`, `package.go` | Public metadata, local cache, single-use confirmation tokens and isolated version directories |
 | `scripts/`, `packaging/` | App assets, dependency notices, smoke tests, checksums and OS packages |
 
@@ -42,7 +43,13 @@ For the [current protocol](https://modelcontextprotocol.io/specification/2026-07
 
 `os.UserConfigDir()/MCP Harbor Desktop` is the data root. It contains `harbor.db`, managed `packages/<id>/<slot>` and `work/<id>`. The package directory is managed. The work directory can contain user-created files and is left intact on service removal. Do not copy this directory between accounts as a migration mechanism. The vault master key has the product name and a path-scoped key identifier in the OS vault.
 
-The migration schema identifier is `mcp-harbor/1`. It deliberately omits secret values, original internal IDs, package locations, launch approvals, events, backups and snapshots. Preserve backward reading when introducing a new format.
+The migration schema identifier is `mcp-harbor/1`. It deliberately omits secret values, original internal IDs, package locations, launch approvals, events, backups and snapshots. The optional `saved` array contains only source IDs and listing names. No directory request is made during preview. The [portable test profile](../internal/harbor/testdata/portable-profile.json) is an actual Windows export with the built-in Toolbox. Every native target imports and calls that server. Preserve backward reading when introducing a new format.
+
+## Install lifecycle
+
+`Prepare` fetches package metadata and creates a short-lived plan tied to the active profile and catalog revision. npm checks the Node build’s actual [CPU architecture](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#cpu), OS, Node engine and npm range. Never turn arguments into shell text. A new slot must be a real directory beneath the catalog. `Install` consumes the token once. It reserves the server, registers a cancel function and commits only after the entry point resolves. On cancellation or failure, only the new slot is eligible for cleanup. Closing Harbor cancels and waits for those jobs.
+
+Update checks run at most four requests at a time. A stale response cannot update a different profile or modified server. The latest check records a time and an error or newer version. Docker tags and versions that cannot be ordered safely require manual review. Re-run discovery after an upgrade to establish a healthy checkpoint.
 
 ## Checks and releases
 

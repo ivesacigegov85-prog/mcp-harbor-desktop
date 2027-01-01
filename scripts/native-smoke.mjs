@@ -61,10 +61,10 @@ export async function checkDesktop(file, previous) {
     const old = spawn(resolve(previous), [], flags)
     const end = once(old, 'exit')
     try {
-      for (let i = 0; i < 90 && old.exitCode === null && !catalog(db); i++) await delay(300)
+      for (let i = 0; i < 90 && old.exitCode === null && eventCount(db) < 1; i++) await delay(300)
       original = catalog(db)
       assert(original && original.length > 32, 'Previous app did not create a catalog')
-      assert.equal(eventCount(db), 0, 'Unexpected activity in disposable 0.3.0 library')
+      assert.equal(eventCount(db), 1, 'Previous 1.0.0 app did not finish rendering')
     } finally {
       if (old.exitCode === null) old.kill()
       await end
@@ -72,6 +72,7 @@ export async function checkDesktop(file, previous) {
     }
   }
   for (let n = 1; n <= 2; n++) {
+    const expected = n + (original ? 1 : 0)
     const child = spawn(bin, [], flags)
     const end = once(child, 'exit')
     try {
@@ -79,7 +80,7 @@ export async function checkDesktop(file, previous) {
       // encrypted activity row. Count only. Never read the encryption key.
       for (
         let i = 0;
-        i < 120 && child.exitCode === null && child.signalCode === null && eventCount(db) < n;
+        i < 120 && child.exitCode === null && child.signalCode === null && eventCount(db) < expected;
         i++
       )
         await delay(500)
@@ -95,12 +96,12 @@ export async function checkDesktop(file, previous) {
       )
       assert.equal(child.signalCode, null, 'Desktop process terminated before opening the library')
       assert.equal(child.exitCode, null, 'Desktop process ended before opening the library')
-      assert.equal(eventCount(db), n, 'Webview did not acknowledge the loaded library')
+      assert.equal(eventCount(db), expected, 'Webview did not acknowledge the loaded library')
       if (original) assert(original.equals(catalog(db)), 'Existing catalog was replaced')
       const second = spawnSync(bin, [], { ...flags, timeout: 18000 })
       assert.equal(second.status, 0, 'A second instance did not yield to the first')
       assert.equal(child.exitCode, null)
-      assert.equal(eventCount(db), n)
+      assert.equal(eventCount(db), expected)
     } finally {
       // Exercise reopening after a terminated process, including SQLite
       // recovery and a second retrieval of the same OS-backed key.
@@ -111,7 +112,7 @@ export async function checkDesktop(file, previous) {
       await delay(1400)
     }
   }
-  if (original) console.log('Encrypted 0.3.0 catalog opened twice without replacement')
+  if (original) console.log('Encrypted 1.0.0 catalog opened twice without replacement')
   console.log(
     'Native library ready, single-instance handoff and encrypted reopen verified',
     process.platform,

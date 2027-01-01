@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.0 · 2027-01-01
+
+Private distribution for evaluation. See the [verification matrix](docs/TESTING.md) and [installation notes](docs/INSTALL.md). No public release, trusted publisher signature or Apple notarization is implied.
+
+### Tool library
+
+- Save real Registry entries to a profile-specific wishlist. Open the source listing on demand or use the bundled, offline tools.
+- Open **Downloads and updates** with Ctrl J or ⌘ J. Review available updates, restore imported packages and cancel an approved operation. A failed or canceled install leaves the prior entry intact.
+- Check Node.js architecture, Node and npm versions and OS constraints before installing. Detect stale metadata results and reject redirected package directories.
+- Move a wishlist along with a profile. Reject duplicate JSON keys. Confirm migrated programs again on the destination computer.
+
+### Client compatibility and recovery
+
+- Added selective removal after an AI client rewrites its preferences. Preview the affected keys, preserve external edits, and restore the resulting backup if needed.
+- Matched Gemini CLI’s typed SSE entry and VS Code Local’s HTTP fallback. Rechecked Codex, Claude Code, Gemini CLI, Cursor Agent, Copilot CLI and VS Code CLI against isolated settings. Claude Desktop preserved its entry when signed out. Its authenticated protocol session remains unverified.
+- Verified the OS credential write by reading it back before creating a catalog. Compile the test renderer separately and reject test bridge markers in production assets.
+
+### Distribution
+
+- Added native Windows ARM64 setup and portable archives, per-user upgrade checks for x64, WebView2 preflight, macOS disk images for Intel and Apple silicon, and Debian packages and tarballs for both Linux targets.
+- Check real desktop startup, reopening, key storage, two MCP protocol generations, tool calls, resources and prompts. Added a six-target verification workflow, real CLI checks, portable profile test and offline Toolbox tests for npm, npx, Python, uvx and Docker.
+- New `pnpm release:assemble` and `pnpm release:verify` scripts collect ten native files and one source archive into a checksummed directory. Neither command publishes anything.
+
+**中文摘要**　新增按方案保存的心愿单、下载与更新面板、取消安装、处理器架构检查、跨平台迁移测试，以及客户端改写文件后的选择性撤销。更新了六种系统与处理器组合的原生打包和检查流程。Claude Desktop 登录后的协议握手仍待验证。
+
 ## 0.3.0 preview · 2027-01-01
 
 First integrated build. The numbered milestones below describe the work combined in this preview. They are not claims of previous public releases.

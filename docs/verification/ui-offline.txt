@@ -1,8 +1,9 @@
-Running 3 tests using 1 worker
+Running 4 tests using 1 worker
 
-  -  1 tests\online.spec.ts:3:1 › official catalog to real dependency checks, cancel before installation
-  ok 2 tests\recovery.spec.ts:4:1 › operator approval, real subprocess recovery, snapshots and secret-free export (8.7s)
-  ok 3 tests\ui.spec.ts:3:1 › desktop workflows against the isolated Go backend (27.9s)
+  ok 1 tests\library.spec.ts:3:1 › discovery, wishlist and navigation work offline in both themes (5.3s)
+  -  2 tests\online.spec.ts:3:1 › official catalog to real dependency checks, cancel before installation
+  ok 3 tests\recovery.spec.ts:4:1 › operator approval, real subprocess recovery, snapshots and secret-free export (9.1s)
+  ok 4 tests\ui.spec.ts:5:1 › desktop workflows against the isolated Go backend (21.7s)
 
   1 skipped
-  2 passed (44.9s)
+  3 passed (41.8s)

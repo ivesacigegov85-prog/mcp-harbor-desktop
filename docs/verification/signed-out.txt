@@ -1,0 +1,29 @@
+MCP Harbor Desktop 1.0.0
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908
+Input commit 5be5c82d472952f91bf624ba83d8dced0794b100
+Selected lines only. Timestamps, commands, absolute paths and raw client logs omitted.
+
+interop (windows-2025) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908/job/164557777213
+interop_test.go:380: windows/amd64 client=vscode-local transport=stdio listed=true methods=none
+interop_test.go:380: windows/amd64 client=vscode-local transport=http listed=true methods=none
+interop_test.go:380: windows/amd64 client=vscode-local transport=sse listed=true methods=none
+interop_test.go:401: client made its own changes, restore safely blocked
+interop_test.go:445: selective removal and exact post-client restoration verified
+--- PASS: TestRealClient (0.59s)
+interop_test.go:285: application log signal: logged out
+interop_test.go:352: Signed-out app started and retained local entry. Authenticated handshake and discovery NOT VERIFIED.
+interop_test.go:380: windows/amd64 client=desktop transport=stdio listed=false methods=none
+interop_test.go:401: client made its own changes, restore safely blocked
+interop_test.go:445: selective removal and exact post-client restoration verified
+--- PASS: TestSignedOutDesktop (40.85s)
+Claude      20.12914.0
+
+interop (ubuntu-24.04) / success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908/job/164557777457
+2026.12.29-c9d2c23
+interop_test.go:380: linux/amd64 client=cursor transport=stdio listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:380: linux/amd64 client=cursor transport=http listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:380: linux/amd64 client=cursor transport=sse listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:398: exact restoration verified
+--- PASS: TestRealClient (1.41s)

@@ -362,7 +362,7 @@ export function Logs() {
 }
 
 export function Settings() {
-  const { t, view, prefs, refresh, notify, navigate, error, changeProfile } = useApp()
+  const { t, view, hint, prefs, refresh, notify, navigate, error, changeProfile } = useApp()
   const [name, setName] = useState(''),
     [dialog, setDialog] = useState<'profile' | 'snapshot' | 'export' | 'import' | 'restore'>(),
     [raw, setRaw] = useState('')
@@ -385,6 +385,10 @@ export function Settings() {
     setErr(undefined)
     setName('')
   }
+  useEffect(() => {
+    if (hint?.task === 'export') void showExport()
+    if (hint?.task === 'import') ref.current?.click()
+  }, [])
   async function showExport() {
     try {
       const str = await api<string>('export')
@@ -623,6 +627,7 @@ export function Settings() {
             }
           >
             {[
+              [t('AI 助手', 'AI assistant'), 'Ctrl I'],
               [t('快速查找', 'Search'), 'Ctrl K'],
               [t('添加服务', 'Add server'), 'Ctrl N'],
               [t('下载与更新', 'Downloads and updates'), 'Ctrl J'],
