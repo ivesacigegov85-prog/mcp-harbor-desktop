@@ -190,6 +190,12 @@ func TestConflictsAndDrift(t *testing.T) {
 				continue
 			}
 			check(t, e)
+			if a.ID == "vscode-local" && trans == "sse" && obj["type"] != "http" {
+				t.Fatal("editor should fall back to SSE without rewriting the entry")
+			}
+			if a.ID == "vscode" && trans == "sse" && obj["type"] != "sse" {
+				t.Fatal("native Copilot config needs explicit SSE")
+			}
 			if a.ID == "gemini" && trans == "sse" && (obj["type"] != "sse" || obj["url"] == nil) {
 				t.Fatal("Gemini CLI defaults untyped URLs to HTTP")
 			}

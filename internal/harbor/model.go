@@ -84,9 +84,10 @@ type Server struct {
 	Legacy    bool       `json:"legacy,omitempty"`
 }
 type Profile struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Servers []Server `json:"servers"`
+	Saved   []Bookmark `json:"saved,omitempty"`
+	ID      string     `json:"id"`
+	Name    string     `json:"name"`
+	Servers []Server   `json:"servers"`
 }
 type Snapshot struct {
 	ID        string   `json:"id"`

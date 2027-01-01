@@ -159,6 +159,11 @@ func (a Adapter) entry(s Server) (Object, error) {
 	if a.ID == "claude" || strings.HasPrefix(a.ID, "vscode") || (a.ID == "gemini" && s.Transport == "sse") {
 		o["type"] = s.Transport
 	}
+	// VS Code's deprecated editor-managed Local client normalizes SSE
+	// entries to http. It negotiates HTTP first and then falls back to SSE.
+	if a.ID == "vscode-local" && s.Transport == "sse" {
+		o["type"] = "http"
+	}
 	if a.ID == "vscode" {
 		o["tools"] = []string{"*"}
 	}

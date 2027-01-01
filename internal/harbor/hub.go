@@ -106,6 +106,11 @@ func (h *Hub) View() (View, error) {
 	result := View{Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
 	for _, p := range h.d.Profiles {
 		p.Servers = nil
+		if p.ID != h.d.Active {
+			p.Saved = nil
+		} else {
+			p.Saved = slices.Clone(p.Saved)
+		}
 		result.Profiles = append(result.Profiles, p)
 	}
 	for _, s := range h.d.Snapshots {

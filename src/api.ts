@@ -82,7 +82,9 @@ export interface Event {
   detail?: string
   ms?: number
 }
+export type Bookmark = { source: string; name: string }
 export interface Profile {
+  saved?: Bookmark[]
   id: string
   name: string
 }
@@ -236,6 +238,7 @@ export type InstallPlan = {
   server: Server
 }
 export type Migration = {
+  saved?: Bookmark[]
   servers: Server[]
   name: string
   from: string

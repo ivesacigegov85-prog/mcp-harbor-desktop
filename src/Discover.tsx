@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { templates } from './extensions'
 import {
   Search,
+  FolderOpen,
+  AppWindow,
+  Bookmark,
+  BookmarkCheck,
+  ArrowUpRight,
   Star,
   Clock3,
   Cloud,
@@ -35,6 +40,7 @@ import {
 } from './api'
 import {
   Btn,
+  IconBtn,
   useApp,
   Info,
   Empty,
@@ -106,7 +112,81 @@ function details(s: Listing, p: Artifact | Remote) {
     requiredArgs: args.filter((a) => a.isRequired).length,
   }
 }
-function Detail({ item, close, source }: { item: Listing; close: () => void; source: string }) {
+// Editorial links only. Cards resolve their exact publisher ID with the
+// registry on demand. Versions and install instructions are never hardcoded.
+const picks = [
+  [
+    'io.github.modelcontextprotocol/server-filesystem',
+    'Filesystem',
+    '访问指定文件夹',
+    'Work with selected folders',
+    FolderOpen,
+    'ocean',
+  ],
+  [
+    'io.github.microsoft/playwright-mcp',
+    'Playwright MCP',
+    '操作浏览器',
+    'Automate the browser',
+    AppWindow,
+    'reef',
+  ],
+  [
+    'io.github.upstash/context7',
+    'Context7',
+    '查阅最新开发文档',
+    'Find current developer docs',
+    BookOpen,
+    'iris',
+  ],
+] as const
+
+function SaveListing({ source, name }: { source: string; name: string }) {
+  const { view, t, refresh, error, notify } = useApp()
+  const saved = view.profiles
+    .find((p) => p.id === view.active)
+    ?.saved?.some((b) => b.source === source && b.name === name)
+  const [writing, setWriting] = useState(false)
+  async function toggle() {
+    setWriting(true)
+    try {
+      await api(saved ? 'unbookmark' : 'bookmark', { id: view.active, source, name })
+      await refresh()
+      notify(
+        saved
+          ? t('已从心愿单移除', 'Removed from wishlist')
+          : t('已加入当前方案的心愿单', 'Added to this profile’s wishlist'),
+      )
+    } catch (e) {
+      error(e)
+    } finally {
+      setWriting(false)
+    }
+  }
+  return (
+    <IconBtn
+      className={saved ? 'bookmark-btn on' : 'bookmark-btn'}
+      aria-pressed={!!saved}
+      disabled={writing}
+      label={saved ? t('移出心愿单', 'Remove from wishlist') : t('加入心愿单', 'Add to wishlist')}
+      onClick={toggle}
+    >
+      {saved ? <BookmarkCheck /> : <Bookmark />}
+    </IconBtn>
+  )
+}
+
+function Detail({
+  item,
+  close,
+  source,
+  registry,
+}: {
+  item: Listing
+  close: () => void
+  source: string
+  registry: string
+}) {
   const { t, edit, view, navigate } = useApp()
   const [index, setIndex] = useState(0)
   const [repo, setRepo] = useState({ license: item.license, stars: item.stars })
@@ -158,6 +238,7 @@ function Detail({ item, close, source }: { item: Listing; close: () => void; sou
       close={close}
       footer={
         <>
+          <SaveListing source={registry} name={item.name} />
           {item.repository.url && (
             <Btn onClick={() => openLink(item.repository.url)}>
               <ExternalLink />
@@ -272,13 +353,38 @@ function Detail({ item, close, source }: { item: Listing; close: () => void; sou
 export function Discover() {
   const { t, view, refresh, notify, error, edit, navigate } = useApp()
   const [query, setQuery] = useState(''),
-    [tab, setTab] = useState<'browse' | 'popular' | 'local'>('browse')
+    [tab, setTab] = useState<'browse' | 'popular' | 'local' | 'saved'>('browse')
   const [loading, setLoading] = useState(false),
     [result, setResult] = useState<Catalog>(),
     [selected, setSelected] = useState<Listing>()
   const [err, setErr] = useState<unknown>(),
     [filter, setFilter] = useState('all'),
     [term, setTerm] = useState('')
+  const saved = view.profiles.find((p) => p.id === view.active)?.saved ?? []
+  const [detailSource, setDetailSource] = useState({ registry: 'official', source: 'MCP Registry' })
+  async function resolveItem(registry: string, name: string) {
+    if (loading) return
+    setLoading(true)
+    setErr(undefined)
+    try {
+      const data = await api<Catalog>('search', { source: registry, input: name })
+      const item = data.items.find((row) => row.name === name)
+      if (!item) throw Error('upstream')
+      setDetailSource({
+        registry,
+        source:
+          data.source +
+          ' · ' +
+          (data.cached ? t('缓存', 'Cached') + ' · ' : '') +
+          stamp(data.fetched, true),
+      })
+      setSelected(item)
+    } catch (e) {
+      setErr(e)
+    } finally {
+      setLoading(false)
+    }
+  }
   const [sources, setSources] = useState<string[]>(['official']),
     [source, setSource] = useState('official')
   useEffect(() => {
@@ -373,6 +479,13 @@ export function Discover() {
             ['browse', t('官方目录', 'Registry')],
             ['popular', t('热门服务', 'Popular')],
             ['local', t('离线服务', 'Built-in')],
+            [
+              'saved',
+              <span className="wish-tab">
+                {t('心愿单', 'Wishlist')}
+                {saved.length > 0 && <em>{saved.length}</em>}
+              </span>,
+            ],
           ]}
           onChange={(v: typeof tab) => {
             if (loading) return
@@ -383,7 +496,7 @@ export function Discover() {
             if (v === 'popular') void search('', false, true)
           }}
         />
-        {sources.length > 1 && (
+        {sources.length > 1 && tab === 'browse' && (
           <select
             value={source}
             onChange={(e) => {
@@ -398,7 +511,37 @@ export function Discover() {
         )}
       </div>
       {tab === 'browse' && (
-        <section className="card discovery">
+        <section className={'card discovery' + (!result ? ' explore-hero' : '')}>
+          {!result && (
+            <>
+              <div className="explore-chart" aria-hidden="true">
+                <svg viewBox="0 0 400 192" fill="none">
+                  <g stroke="currentColor" strokeWidth="1">
+                    {[40, 65, 90, 115, 140, 165].map((r) => (
+                      <circle key={r} cx="293" cy="110" r={r} />
+                    ))}
+                    <path
+                      d="M100 110h302M293 -30v240M172 -10l232 233M151 252L399 4"
+                      strokeDasharray="4 6"
+                    />
+                  </g>
+                  <path
+                    d="M174 163 C222 102 256 183 341 112"
+                    stroke="#8dddfc"
+                    strokeWidth="2"
+                    strokeDasharray="4 6"
+                  />
+                  <circle cx="176" cy="161" r="5" fill="#aaf6fa" />
+                  <path d="M268 118 303 36 299 114Z" fill="#fbffff" />
+                  <path d="M309 55 342 110 304 114Z" fill="#94e7ff" />
+                  <path d="m257 125 93-12-25 23-48 1Z" fill="#fff" />
+                  <path d="M233 147q33-18 71-5t68-4q-35 23-70 10t-69-1Z" fill="#61d4f3" />
+                </svg>
+              </div>
+              <div className="explore-label">{source === 'official' ? 'MCP Registry' : source}</div>
+              <h2>{t('为 AI 找到合适的工具', 'Find the right tools for your AI')}</h2>
+            </>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -445,7 +588,77 @@ export function Discover() {
           {t('读取目录…', 'Loading registry…')}
         </div>
       )}
-      {result && tab !== 'local' ? (
+      {tab === 'saved' && (
+        <Section
+          title={t('我的心愿单', 'My wishlist')}
+          action={
+            <small>
+              {t('只保存目录标识，点击查看时联网', 'Saves IDs locally. Open an item to fetch details.')}
+            </small>
+          }
+        >
+          {saved.length ? (
+            saved.map(({ source: registry, name }) => {
+              const active = view.servers.find((s) => s.origin === name)
+              return (
+                <div className="native-row wishlist-row" key={registry + '|' + name}>
+                  <span className="tile blue">
+                    <Bookmark />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <h3>{picks.find((r) => r[0] === name)?.[1] || name.split('/').at(-1)}</h3>
+                    <small>
+                      {registry} · {name}
+                    </small>
+                  </div>
+                  <SaveListing source={registry} name={name} />
+                  <Btn
+                    disabled={loading}
+                    onClick={() =>
+                      active ? navigate('servers', active.id) : resolveItem(registry, name)
+                    }
+                  >
+                    {active ? t('查看服务', 'View server') : t('查看详情', 'View details')}
+                    <ChevronRight />
+                  </Btn>
+                </div>
+              )
+            })
+          ) : (
+            <Empty
+              title={t('还没收藏想安装的服务', 'Your wishlist is empty')}
+              info={t(
+                '在目录中点击书签图标，换电脑后也能随方案带走。',
+                'Bookmark a listing to take it with your profile to another computer.',
+              )}
+            >
+              <Btn onClick={() => setTab('browse')}>{t('浏览目录', 'Explore registry')}</Btn>
+            </Empty>
+          )}
+        </Section>
+      )}
+      {tab === 'browse' && !result && !loading && source === 'official' && (
+        <div className="picks">
+          {picks.map(([name, title, zh, en, Icon, shade]) => (
+            <button
+              key={name}
+              className="card pick"
+              onClick={() => resolveItem('official', name)}
+              title={name}
+            >
+              <span className={'tile ' + shade}>
+                <Icon />
+              </span>
+              <span>
+                <b>{title}</b>
+                <small>{t(zh, en)}</small>
+              </span>
+              <ArrowUpRight />
+            </button>
+          ))}
+        </div>
+      )}
+      {result && tab !== 'local' && tab !== 'saved' ? (
         <>
           <div className="toolbar result-meta">
             <button className="link" onClick={() => openLink(result.link)}>
@@ -475,41 +688,59 @@ export function Discover() {
                   >
                 )[cats[0]?.[0]] || Package
               return (
-                <button key={x.name} className="card listing" onClick={() => setSelected(x)}>
-                  <div className="flex gap-3 items-center">
-                    <span className="tile blue">
-                      <Icon />
-                    </span>
-                    <div className="min-w-0">
-                      <h3>{friendly(x)}</h3>
-                      <small>{x.name}</small>
+                <article className="registry-item" key={x.name}>
+                  <button
+                    className="card listing"
+                    onClick={() => {
+                      setDetailSource({
+                        registry: source,
+                        source:
+                          result.source +
+                          ' · ' +
+                          (result.cached ? t('缓存', 'Cached') + ' · ' : '') +
+                          stamp(result.fetched, true),
+                      })
+                      setSelected(x)
+                    }}
+                  >
+                    <div className="flex gap-3 items-center">
+                      <span className="tile blue">
+                        <Icon />
+                      </span>
+                      <div className="min-w-0">
+                        <h3>{friendly(x)}</h3>
+                        <small>{x.name}</small>
+                      </div>
                     </div>
-                  </div>
-                  <p>{x.description}</p>
-                  <div className="checks">
-                    {[
-                      ...new Set([
-                        ...(x.packages || []).map((p) => p.registryType),
-                        ...(x.remotes || []).map((r) => r.type),
-                      ]),
-                    ]
-                      .slice(0, 2)
-                      .map((v) => (
-                        <span className="tag" key={v}>
-                          {v}
-                        </span>
-                      ))}
-                    {x.stars != null ? (
-                      <small className="flex gap-1 items-center">
-                        <Star />
-                        {x.stars.toLocaleString()}
-                      </small>
-                    ) : (
-                      <small>{x.version}</small>
-                    )}
-                    <ChevronRight />
-                  </div>
-                </button>
+                    <p>{x.description}</p>
+                    <div className="checks">
+                      {[
+                        ...new Set([
+                          ...(x.packages || []).map((p) => p.registryType),
+                          ...(x.remotes || []).map((r) => r.type),
+                        ]),
+                      ]
+                        .slice(0, 2)
+                        .map((v) => (
+                          <span className="tag" key={v}>
+                            {v}
+                          </span>
+                        ))}
+                      {view.servers.some((s) => s.origin === x.name) ? (
+                        <small className="positive">{t('已添加', 'In library')}</small>
+                      ) : x.stars != null ? (
+                        <small className="flex gap-1 items-center">
+                          <Star />
+                          {x.stars.toLocaleString()}
+                        </small>
+                      ) : (
+                        <small>{x.version}</small>
+                      )}
+                      <ChevronRight />
+                    </div>
+                  </button>
+                  <SaveListing source={source} name={x.name} />
+                </article>
               )
             })}
           </div>
@@ -532,7 +763,8 @@ export function Discover() {
           )}
         </>
       ) : (
-        !loading && (
+        !loading &&
+        (tab === 'local' || tab === 'browse') && (
           <Section
             title={t('内置服务', 'Built-in servers')}
             action={
@@ -607,9 +839,7 @@ export function Discover() {
           })}
         </Section>
       )}
-      {selected && (
-        <Detail item={selected} source={result?.source || source} close={() => setSelected(undefined)} />
-      )}
+      {selected && <Detail item={selected} {...detailSource} close={() => setSelected(undefined)} />}
     </>
   )
 }

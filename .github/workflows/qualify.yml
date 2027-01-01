@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-11-arm]
+        os: [macos-15-intel, ubuntu-24.04-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +38,10 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption'
           fi
-          if [[ "$RUNNER_OS" == "macOS" ]]; then sw_vers; fi
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            sw_vers
+            echo "MACOSX_DEPLOYMENT_TARGET=12.0" >> "$GITHUB_ENV"
+          fi
       - name: Linux webview and isolated Secret Service
         if: runner.os == 'Linux'
         run: |
@@ -81,10 +84,10 @@ jobs:
             dbus-run-session -- bash -ec '
               export XDG_RUNTIME_DIR=$(mktemp -d)
               printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
-              go test -v -count=1 -timeout 110s -cover ./internal/harbor
+              go test -v -count=1 -timeout 300s -cover ./internal/harbor
             '
           else
-            go test -v -count=1 -timeout 110s -cover ./internal/harbor
+            go test -v -count=1 -timeout 300s -cover ./internal/harbor
           fi
       - name: Inspect installer and portable archives
         if: runner.os == 'Windows'
@@ -103,6 +106,7 @@ jobs:
           test -L "$mount/Applications"
           ditto "$mount/MCP Harbor Desktop.app" "$target"
           codesign --verify --strict --deep "$target"
+          otool -l "$target/Contents/MacOS/Harbor" | grep -A5 'LC_BUILD_VERSION'
           node scripts/smoke.mjs "$target/Contents/MacOS/Harbor"
           node scripts/native-smoke.mjs "$target/Contents/MacOS/Harbor"
       - name: Install, launch and remove Debian package

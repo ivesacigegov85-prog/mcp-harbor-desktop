@@ -727,6 +727,12 @@ export function Settings() {
               <h3>
                 {migrate.name} · {migrate.from}
               </h3>
+              {migrate.saved?.length ? (
+                <p>
+                  {t('心愿单', 'Wishlist')} · {migrate.saved.length}{' '}
+                  {t('项，仅含目录标识', 'items, registry IDs only')}
+                </p>
+              ) : null}
               {migrate.servers.map((s) => (
                 <div key={s.id}>
                   <ServerName server={s} />

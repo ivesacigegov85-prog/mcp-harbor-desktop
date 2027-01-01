@@ -105,6 +105,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return nil, h.Restore(r.ID, r.Confirmed)
 	case "runtimes":
 		return Runtimes(ctx), nil
+	case "bookmark", "unbookmark":
+		return nil, h.Bookmark(r.ID, r.Source, r.Name, action == "bookmark")
 	case "sources":
 		names := []string{}
 		for name := range h.sources {

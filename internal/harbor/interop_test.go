@@ -119,7 +119,10 @@ func checkOneClient(t *testing.T, id string, signedOutProbe bool) {
 	for _, d := range []string{home, dir, config, filepath.Join(home, "temp"), filepath.Join(home, "local")} {
 		check(t, os.MkdirAll(d, 0700))
 	}
-	if (id == "desktop" || id == "vscode-local") && (os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("RUNNER_ENVIRONMENT") != "github-hosted") {
+	if id == "vscode-local" && os.Getenv("HARBOR_QA_CODE_CLI") == "" {
+		t.Fatal("a portable CLI entry point is required")
+	}
+	if id == "desktop" && (os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("RUNNER_ENVIRONMENT") != "github-hosted") {
 		t.Fatal("GUI probes require a disposable hosted runner")
 	}
 	roots := map[string]string{
@@ -371,6 +374,22 @@ func checkOneClient(t *testing.T, id string, signedOutProbe bool) {
 		verifyCode(t, h.Restore(backups[0].ID, true), "drift")
 		t.Log("client made its own changes, restore safely blocked")
 		review, e := h.Detach(backups[0].ID, "")
+		if e != nil && id == "vscode-local" {
+			prev, _ := a.decode(after)
+			current, _ := a.decode(live)
+			was, _ := prev[a.Root].(Object)
+			is, _ := current[a.Root].(Object)
+			for k, v := range was {
+				t.Logf("client preserved entry %s exactly: %v", k, bytes.Equal(encode(v), encode(is[k])))
+				entry, _ := is[k].(Object)
+				old, _ := v.(Object)
+				for _, typ := range []string{"http", "sse", "stdio"} {
+					if entry["type"] == typ {
+						t.Logf("client wrote %s type=%s URL matches=%v fields=%d", k, typ, old["url"] == entry["url"], len(entry))
+					}
+				}
+			}
+		}
 		check(t, e)
 		if len(review.Keys) != len(a.Transports) {
 			t.Fatal("unexpected removal scope")

@@ -1,0 +1,226 @@
+.explore-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(112deg, #122c74, #1552be 54%, #058faf 115%);
+  color: #fff;
+  border-color: #1257b1;
+  padding: 24px 28px;
+}
+[data-theme='dark'] .explore-hero {
+  background: linear-gradient(112deg, #152b5e, #173e87 50%, #146579 114%);
+  border-color: #345ea4;
+}
+.explore-chart {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(44%, 480px);
+  pointer-events: none;
+  z-index: -1;
+  color: #dbfaff33;
+}
+.explore-chart svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1;
+}
+.explore-label {
+  font-weight: 660;
+  color: #9cdffb;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.explore-hero h2 {
+  color: #ffffff;
+  font-size: clamp(22px, 1.9vw, 28px);
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  margin: 5px 0 18px;
+}
+.explore-hero .search-form,
+.explore-hero .suggestions {
+  width: 70%;
+  max-width: 720px;
+}
+.explore-hero .searchbox {
+  background: #fffffff5;
+  border: 1px solid #ffffff36;
+  color: #64738e;
+}
+.explore-hero .searchbox:focus-within {
+  box-shadow: 0 0 0 3px #83ddff95;
+  border-color: #4a9fff;
+}
+.explore-hero input {
+  color: #152750;
+}
+.explore-hero .searchbox input::placeholder {
+  color: #687998;
+}
+.explore-hero .search-form .primary {
+  color: #123679;
+  background: #bceefd;
+  border: 1px solid #bceefd;
+}
+.explore-hero .search-form .primary:hover:not(:disabled) {
+  background: #e0f7ff;
+}
+.explore-hero .suggestions {
+  color: #d5e7ff;
+  margin-top: 12px;
+}
+.explore-hero .suggestions button {
+  color: white;
+  background: #ffffff18;
+}
+.explore-hero .suggestions button:hover {
+  background: #ffffff32;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.pick {
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.pick b {
+  font-size: 14px;
+  letter-spacing: -0.025em;
+}
+.pick small {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.pick > svg {
+  color: var(--faint);
+  margin-left: auto;
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+.pick:hover > svg {
+  color: var(--blue);
+}
+.tile.ocean {
+  background: var(--wash);
+  color: var(--blue);
+}
+.tile.reef {
+  background: var(--mint);
+  color: var(--good);
+}
+.tile.iris {
+  background: var(--lilac);
+  color: var(--purple);
+}
+.wish-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wish-tab em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--blue);
+  font-weight: 650;
+}
+.registry-item {
+  position: relative;
+  min-width: 0;
+}
+.registry-item .listing {
+  width: 100%;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.registry-item .listing > div:first-child {
+  padding-right: 28px;
+}
+.registry-item .listing h3,
+.registry-item .listing .min-w-0 small {
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.registry-item .bookmark-btn {
+  position: absolute;
+  right: 11px;
+  top: 16px;
+}
+.bookmark-btn.on {
+  background: var(--wash);
+  color: var(--blue);
+}
+.bookmark-btn.on svg {
+  fill: var(--wash);
+}
+.wishlist-row small,
+.wishlist-row h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1090px) {
+  .explore-hero .search-form,
+  .explore-hero .suggestions {
+    width: 74%;
+  }
+  .picks {
+    gap: 9px;
+  }
+  .pick {
+    gap: 9px;
+    padding: 14px 12px;
+  }
+  .pick > svg {
+    display: none;
+  }
+  .pick b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 880px) {
+  .explore-hero {
+    padding: 18px;
+  }
+  .explore-hero .search-form,
+  .explore-hero .suggestions {
+    width: 77%;
+  }
+  .explore-hero .suggestions {
+    gap: 5px;
+  }
+  .explore-hero .suggestions button {
+    padding: 3px 6px;
+  }
+  .pick .tile {
+    width: 30px;
+    height: 30px;
+  }
+  .pick .tile svg {
+    width: 16px;
+  }
+  .pick small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) {
+  .explore-chart {
+    display: none;
+  }
+  .explore-hero .search-form,
+  .explore-hero .suggestions {
+    width: 100%;
+  }
+  .picks {
+    grid-template-columns: 1fr;
+  }
+  .pick > svg {
+    display: block;
+  }
+}
