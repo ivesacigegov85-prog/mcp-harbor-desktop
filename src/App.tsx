@@ -512,7 +512,7 @@ export function App() {
             >
               <Search />
               {t('搜索服务与页面', 'Search servers & pages')}
-              <kbd>Ctrl K</kbd>
+              <kbd>{view.platform.startsWith('darwin') ? '⌘ K' : 'Ctrl K'}</kbd>
             </button>
             <TransfersButton center={transfers} />
             <IconBtn
@@ -568,7 +568,7 @@ export function App() {
               <button onClick={() => edit()}>
                 <Plus />
                 {t('添加服务', 'Add server')}
-                <kbd>Ctrl N</kbd>
+                <kbd>{view.platform.startsWith('darwin') ? '⌘ N' : 'Ctrl N'}</kbd>
               </button>
             </div>
           </Modal>

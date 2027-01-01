@@ -96,7 +96,10 @@ export function TransfersButton({ center }: { center: Center }) {
   const updates = Object.values(view.stats).filter((s) => s.update).length
   return (
     <IconBtn
-      label={t('下载与更新', 'Downloads and updates') + ' · Ctrl J'}
+      label={
+        t('下载与更新', 'Downloads and updates') +
+        (view.platform.startsWith('darwin') ? ' · ⌘ J' : ' · Ctrl J')
+      }
       onClick={center.show}
       className="downloads-switch"
     >

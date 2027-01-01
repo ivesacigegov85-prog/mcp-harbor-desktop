@@ -229,8 +229,16 @@ export function Clients() {
                   {c.name} <span className="format">{c.format.toUpperCase()}</span>
                 </h3>
                 <small title={c.path}>{c.path}</small>
+                {c.id === 'desktop' && (
+                  <small className="muted client-support">
+                    {t(
+                      '免登录已验证配置保留，MCP 握手待验证。',
+                      'Settings retained when signed out. MCP handshake pending verification.',
+                    )}
+                  </small>
+                )}
                 {c.id === 'vscode-local' && (
-                  <small className="muted">
+                  <small className="muted client-support">
                     {t(
                       '旧版兼容，建议新配置使用上方 Copilot。',
                       'Legacy editor format. Use Copilot for new configurations.',

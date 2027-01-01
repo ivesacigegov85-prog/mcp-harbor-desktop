@@ -18,6 +18,8 @@
     "test": "go test ./...",
     "coverage": "node scripts/coverage.mjs",
     "desktop": "node scripts/build.mjs",
+    "release:assemble": "node scripts/release.mjs assemble",
+    "release:verify": "node scripts/release.mjs verify",
     "cross": "node scripts/cross.mjs",
     "format": "prettier --write src scripts tests *.ts *.json",
     "demo": "node scripts/demo.mjs"
