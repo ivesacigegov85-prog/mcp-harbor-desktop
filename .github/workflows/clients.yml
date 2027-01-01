@@ -53,6 +53,10 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Install Linux headers required to vet the Wails desktop
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config
       - run: go vet ./...
       - run: pnpm coverage
       - name: Repeat seven independent workflows 100 times
