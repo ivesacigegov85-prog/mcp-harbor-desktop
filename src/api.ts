@@ -119,6 +119,8 @@ export type Backup = {
   client: string
   path: string
   existed: boolean
+  removal?: boolean
+  changed?: boolean
   added: string
 }
 export type Diff = {

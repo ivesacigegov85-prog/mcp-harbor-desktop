@@ -88,6 +88,12 @@ export function App() {
     seq = useRef(0),
     lastActive = useRef(''),
     lastSample = useRef(0)
+  const opened = !!view
+  useEffect(() => {
+    if (!opened) return
+    const frame = requestAnimationFrame(() => void api('opened').catch(() => {}))
+    return () => cancelAnimationFrame(frame)
+  }, [opened])
   const lang = view?.prefs.language ?? 'zh',
     t = translate(lang)
   const dark = view?.prefs.theme === 'dark' || (view?.prefs.theme === 'system' && prefersDark)
@@ -175,10 +181,12 @@ export function App() {
       }
       if (k === ',') {
         e.preventDefault()
+        setFocus('')
         setPage('settings')
       }
       if (/^[1-8]$/.test(k)) {
         e.preventDefault()
+        setFocus('')
         setPage(sections[Number(k) - 1][0])
       }
     }

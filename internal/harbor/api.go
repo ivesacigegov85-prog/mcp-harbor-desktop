@@ -55,6 +55,9 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 	switch action {
 	case "view":
 		return h.View()
+	case "opened":
+		h.opened.Do(func() { h.v.log("", "opened", "info", "", 0) })
+		return nil, nil
 	case "clients":
 		return h.Clients(), nil
 	case "events":
@@ -94,6 +97,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return previewMigration(file), nil
 	case "sync":
 		return h.Sync(r.IDs, r.Clients, r.Token)
+	case "detach":
+		return h.Detach(r.ID, r.Token)
 	case "backups":
 		return h.Backups()
 	case "restore":

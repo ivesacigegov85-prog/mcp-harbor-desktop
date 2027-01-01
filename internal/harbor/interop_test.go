@@ -96,11 +96,20 @@ func TestRealClient(t *testing.T) {
 		t.Skip("opt-in private client home and official executables")
 	}
 	for _, id := range strings.Split(targets, ",") {
-		t.Run(id, func(t *testing.T) { checkOneClient(t, id) })
+		t.Run(id, func(t *testing.T) { checkOneClient(t, id, false) })
 	}
 }
 
-func checkOneClient(t *testing.T, id string) {
+// This test proves only signed-out application startup and preservation of
+// the generated entries. It cannot certify authenticated MCP connections.
+func TestSignedOutDesktop(t *testing.T) {
+	if os.Getenv("HARBOR_QA_DESKTOP") == "" {
+		t.Skip("opt-in signed-out app test on disposable Windows")
+	}
+	checkOneClient(t, "desktop", true)
+}
+
+func checkOneClient(t *testing.T, id string, signedOutProbe bool) {
 	ctx, cancel := context.WithTimeout(t.Context(), 70*time.Second)
 	defer cancel()
 	base := t.TempDir()
@@ -233,6 +242,7 @@ func checkOneClient(t *testing.T, id string) {
 	cmd, err := resolve(exe, args...)
 	check(t, err)
 	var output string
+	loggedOut := false
 	if id == "codex" {
 		output, err = qaCodex(ctx, cmd, dir, vars)
 	} else {
@@ -260,7 +270,10 @@ func checkOneClient(t *testing.T, id string) {
 					if b, e := os.ReadFile(path); e == nil {
 						low := strings.ToLower(string(b))
 						t.Log("application log found:", name)
-						for _, marker := range []string{"probe-stdio", "mcp", "loading config", "logged out", "not logged", "login", "log in", "logged in", "unauthenticated", "auth", "initializ", "network", "not found", "failed", "error", "started", "disabled", "approval", "migrate", "config", "update", "sign in"} {
+						if name == "main.log" && strings.Contains(low, "logged out") {
+							loggedOut = true
+						}
+						for _, marker := range []string{"probe-stdio", "mcp", "logged out", "login", "config"} {
 							if strings.Contains(low, marker) {
 								t.Log("application log signal:", marker)
 							}
@@ -293,6 +306,22 @@ func checkOneClient(t *testing.T, id string) {
 		}
 		output = string(b)
 	}
+	if signedOutProbe {
+		if id != "desktop" || !loggedOut {
+			t.Fatal("no signed-out application signal")
+		}
+		current := testRead(t, a.Path)
+		if bytes.Equal(after, current) {
+			t.Fatal("no official app configuration rewrite observed")
+		}
+		doc, err := a.decode(current)
+		check(t, err)
+		entries, ok := doc[a.Root].(Object)
+		if !ok || entries[saved.Key] == nil {
+			t.Fatal("test entry missing after rewrite")
+		}
+		t.Log("Signed-out app started and retained local entry. Authenticated handshake and discovery NOT VERIFIED.")
+	}
 	recognized := 0
 	for _, transport := range a.Transports {
 		methods := qaRecorded(filepath.Join(base, transport+".methods"))
@@ -308,7 +337,7 @@ func checkOneClient(t *testing.T, id string) {
 				}
 			}
 		}
-		if id != "vscode-local" && id != "vscode" {
+		if id != "vscode-local" && id != "vscode" && !signedOutProbe {
 			if !strings.Contains(methods, "initialize") && !strings.Contains(methods, "server/discover") {
 				t.Errorf("%s session handshake missing", transport)
 			}
@@ -341,6 +370,37 @@ func checkOneClient(t *testing.T, id string) {
 	} else {
 		verifyCode(t, h.Restore(backups[0].ID, true), "drift")
 		t.Log("client made its own changes, restore safely blocked")
+		review, e := h.Detach(backups[0].ID, "")
+		check(t, e)
+		if len(review.Keys) != len(a.Transports) {
+			t.Fatal("unexpected removal scope")
+		}
+		_, e = h.Detach(backups[0].ID, review.Token)
+		check(t, e)
+		kept, e := a.decode(testRead(t, a.Path))
+		check(t, e)
+		fields, _ := kept[a.Root].(Object)
+		for _, k := range review.Keys {
+			if _, ok := fields[k]; ok {
+				t.Fatal("added entry remains")
+			}
+		}
+		if id == "vscode-local" && fields["qa-append"] == nil {
+			t.Fatal("VS Code entry removed")
+		}
+		reverse, e := h.Backups()
+		check(t, e)
+		if len(reverse) != 1 || !reverse[0].Removal {
+			t.Fatal("missing undo backup")
+		}
+		check(t, h.Restore(reverse[0].ID, true))
+		if !bytes.Equal(live, testRead(t, a.Path)) {
+			t.Fatal("client rewrite did not round trip")
+		}
+		t.Log("selective removal and exact post-client restoration verified")
+	}
+	if signedOutProbe {
+		return
 	}
 	if recognized != len(a.Transports) {
 		t.Fatalf("recognized %d of %d generated entries", recognized, len(a.Transports))

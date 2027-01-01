@@ -187,6 +187,7 @@ export const translate =
   (zh, en) =>
     lang === 'zh' ? zh : (translations[lang]?.messages?.[en] ?? en)
 const events: Record<string, [string, string]> = {
+  opened: ['已打开工具库', 'Library opened'],
   start: ['启动服务', 'Server started'],
   restart: ['重启服务', 'Server restarted'],
   stop: ['停止服务', 'Server stopped'],
@@ -197,6 +198,7 @@ const events: Record<string, [string, string]> = {
   snapshot: ['创建快照', 'Snapshot created'],
   restore: ['恢复配置', 'Configuration restored'],
   sync: ['应用到客户端', 'Client settings applied'],
+  detach: ['撤销新增服务', 'Added entries removed'],
   import: ['导入方案', 'Profile imported'],
   install: ['安装服务', 'Package installation'],
   rollback: ['回滚到正常配置', 'Configuration rolled back'],

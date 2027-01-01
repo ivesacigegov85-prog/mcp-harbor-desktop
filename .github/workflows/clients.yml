@@ -58,7 +58,7 @@ jobs:
           $env:HARBOR_QA_VSCODE_LOCAL = Join-Path $dest 'Code.exe'
           $env:HARBOR_QA_CLIENTS = 'vscode-local'
           go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
-      - name: Claude Desktop standalone app in disposable Windows session
+      - name: Claude Desktop signed-out startup and configuration preservation only
         if: always() && runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -73,5 +73,7 @@ jobs:
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*Anthropic*') {throw 'Desktop signature mismatch'}
           $binary.VersionInfo | Select-Object ProductName,FileVersion
           $env:HARBOR_QA_DESKTOP=$binary.FullName
-          $env:HARBOR_QA_CLIENTS='desktop'
-          go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
+          go test -v -count=1 -timeout 180s -run '^TestSignedOutDesktop$' ./internal/harbor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Output "::notice::Claude Desktop authentication-dependent MCP handshake and tool discovery remain unverified."
+          "Claude Desktop was exercised without sign-in. Authenticated MCP session and discovery are still unverified." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
