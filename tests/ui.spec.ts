@@ -24,6 +24,11 @@ test('desktop workflows against the isolated Go backend', async ({ page }) => {
   await btn('启动').click()
   await expect(page.locator('.server-row .badge')).toHaveText('运行中')
   await snap('start')
+  // The assistant and the Playground share the same real activity log.
+  // Require exactly one additional tool event regardless of test order.
+  await select('日志')
+  await expect(page.locator('.event-row').first()).toBeVisible()
+  const priorCalls = await page.locator('.event-row').filter({ hasText: 'text_stats' }).count()
   await select('发现')
   await expect(page.locator('.explore-hero')).toBeVisible()
   await snap('discover')
@@ -127,7 +132,8 @@ test('desktop workflows against the isolated Go backend', async ({ page }) => {
   await select('日志')
   await expect(page.locator('.event-row').first()).toBeVisible()
   await page.locator('.searchbox input').fill('text_stats')
-  await expect(page.locator('.event-row')).toHaveCount(1)
+  await expect(page.locator('.event-row')).toHaveCount(priorCalls + 1)
+  await expect(page.locator('.event-row').filter({ hasText: 'text_stats' })).toHaveCount(priorCalls + 1)
   await select('概览')
   await snap('overview')
   await btn('切换主题').click()

@@ -75,6 +75,7 @@ export function App() {
   const [hint, setHint] = useState<RouteHint>()
   const [visit, setVisit] = useState(0)
   const [view, setView] = useState<View>()
+  const preferenceWrites = useRef<Promise<Prefs | undefined>>(Promise.resolve(undefined))
   const [page, setPage] = useState<Page>('overview'),
     [focus, setFocus] = useState('')
   const [compact, setCompact] = useState(false),
@@ -246,13 +247,22 @@ export function App() {
     setEditor(args ?? { server: { ...empty } })
     setSearchOpen(false)
   }
-  async function prefs(v: Partial<Prefs>) {
-    try {
-      await api('preferences', { prefs: { ...view!.prefs, ...v } })
-      await refresh()
-    } catch (e) {
-      error(e)
-    }
+  async function prefs(change: Partial<Prefs>) {
+    // The bridge stores a complete record. Merge each edit into the last successful
+    // write, even when another control is clicked before the next view arrives.
+    const current = view!.prefs
+    preferenceWrites.current = preferenceWrites.current.then(async (saved) => {
+      const next = { ...(saved ?? current), ...change }
+      try {
+        await api('preferences', { prefs: next })
+        return next
+      } catch (e) {
+        error(e)
+        return saved
+      }
+    })
+    await preferenceWrites.current
+    await refresh()
   }
   async function changeProfile(id: string) {
     setProfileOpen(false)
