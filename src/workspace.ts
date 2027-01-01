@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import type { Filters } from './Store'
+import type { Catalog, Listing } from './api'
 import {
   type View,
   type Page,
@@ -25,11 +27,23 @@ export interface Editor {
 export type Action = 'start' | 'restart' | 'stop' | 'check' | 'remove' | 'rollback'
 export type RouteHint = {
   query?: string
-  tab?: 'saved' | 'local'
+  tab?: 'saved' | 'local' | 'offline'
   clients?: string[]
+  serverIds?: string[]
+  tool?: { id: string; name: string }
   task?: 'export' | 'import' | 'backups'
 }
+export interface BrowseSession {
+  source: string
+  term: string
+  result?: Catalog
+  compare: Listing[]
+  filter: string
+  filters: Filters
+  scroll: number
+}
 export interface AppState {
+  browse: RefObject<BrowseSession | undefined>
   hint?: RouteHint
   ask: (draft?: string) => void
   t: Translate
@@ -49,7 +63,7 @@ export interface AppState {
   prefs: (prefs: Partial<Prefs>) => Promise<void>
   changeProfile: (id: string) => Promise<void>
   run: (action: Action, s: Server | Server[]) => Promise<boolean>
-  doctor: () => Promise<void>
+  doctor: (ids?: string[]) => Promise<void>
   update: () => Promise<void>
   updating: boolean
   install: (plan: InstallPlan) => Promise<void>

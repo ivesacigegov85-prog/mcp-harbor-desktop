@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 · 2027-01-02
+
+- Search connected tool names, server groups, labels, status and pages with Ctrl K or ⌘ K. Open the selected tool’s input schema without invoking it.
+- Add a profile-specific offline catalog, local multi-word filtering, explicit cache clearing, per-listing fetch times and session navigation recovery. Prevent setup from cached entries.
+- Diagnose or sync selected servers. Skip waiting batch items and retry only failures. Bind snapshot previews and diagnoses to the reviewed server set.
+- Handle ambiguous assistant requests, protect values held in other profiles, check stale responses, reduce idle polling and improve theme contrast.
+- Exercise the upgrade from 1.1.0 and add repeatability checks. See [release notes](docs/RELEASE-1.2.0.md) and [verification](docs/TESTING.md).
+
 ## 1.1.0 · 2027-01-02
 
 - Ask Harbor in English or Chinese with Ctrl I or ⌘ I. Start offline. Review suggested actions, run a confirmed local utility or opt in to one model request.
@@ -7,7 +15,7 @@
 - Keep model keys encrypted, prevent approval by model output, block sensitive metadata echoes and omit publisher-supplied header and variable defaults.
 - Preserve both language and theme when preferences are changed in quick succession. Test the result after reopening the renderer.
 - Verify the previous Windows 1.0.0 installation and catalog. Add a history and dependency review to the signed-out client workflow.
-- Read the [release notes](docs/RELEASE-1.1.0.md), [security review](docs/SECURITY-REVIEW.md) and [test matrix](docs/TESTING.md) before installing. Live model inference, publisher signing and Apple notarization remain unverified or pending.
+- Read the [release notes](docs/RELEASE-1.1.0.md), [security review](docs/SECURITY-REVIEW-1.1.0.md) and [test matrix](docs/TESTING-1.1.0.md) before installing. Live model inference, publisher signing and Apple notarization remain unverified or pending.
 
 ## 1.0.0 · 2027-01-01
 

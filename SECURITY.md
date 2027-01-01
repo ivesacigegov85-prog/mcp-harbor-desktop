@@ -1,6 +1,8 @@
 # Security and privacy
 
-The maintained line is 1.1.x. See the [1.1.0 pre-publication review](docs/SECURITY-REVIEW.md). Independent security review, publisher signing and Apple notarization remain outstanding. Builds are distributed through a separate repository branch.
+The maintained line is 1.2.x. See the [1.2.0 release review](docs/SECURITY-REVIEW.md). Independent security review, publisher signing and Apple notarization remain outstanding. Use GitHub Releases or the dedicated versioned builds branch. Compare the complete SHA-256 digest before installing.
+
+The profile-specific offline catalog stores encrypted public metadata locally. Clear it from Discover → Offline catalog. A cache entry is never sufficient to approve setup. Quick search reads tool names from the current profile’s connected sessions. Neither operation starts a service.
 
 ## Report privately
 
@@ -30,7 +32,7 @@ Ollama uses only HTTP loopback at 127.0.0.1:11434. Verify the program listening 
 
 ## 中文安全说明
 
-请使用仓库安全报告入口或维护者 GitHub 主页提供的私密渠道。切勿在公开 Issue 中粘贴密钥、真实配置或日志。当前维护 1.1.x，尚未完成独立审计、可信发行者签名和 Apple 公证。第三方程序拥有当前用户权限，运行前须核对来源与命令。敏感值放入受保护的变量或请求头。配置备份可能含第三方客户端原始密钥，已加密保存在本机。导出前仍需核查路径、参数和地址。定期轮换已暴露的凭据。卸载保留本机数据与系统凭据项，删除前先解除客户端引用并导出需要保留的方案。
+请使用仓库安全报告入口或维护者 GitHub 主页提供的私密渠道。切勿在公开 Issue 中粘贴密钥、真实配置或日志。当前维护 1.2.x，尚未完成独立审计、可信发行者签名和 Apple 公证。第三方程序拥有当前用户权限，运行前须核对来源与命令。敏感值放入受保护的变量或请求头。配置备份可能含第三方客户端原始密钥，已加密保存在本机。导出前仍需核查路径、参数和地址。定期轮换已暴露的凭据。卸载保留本机数据与系统凭据项，删除前先解除客户端引用并导出需要保留的方案。
 
 助手默认使用本机指令。模型请求逐条确认，只附带当前输入、固定指令和返回格式。不会附加历史对话、服务列表或工具输出。Ollama 仅连接本机固定端口，请核对模型服务自己的云端设置。OpenAI 使用固定 HTTPS 地址，API 密钥按方案加密保存。模型输出没有执行权限。切勿在问题里填写敏感信息。保存的搜索词不导出。上述检查属于项目自身的[安全审查](docs/SECURITY-REVIEW.md)。
 

@@ -18,6 +18,7 @@ type Suggestion struct {
 	Answer string `json:"answer"`
 }
 type Guidance struct {
+	Reason  string   `json:"reason,omitempty"`
 	Choices []string `json:"choices,omitempty"`
 	Suggestion
 	IDs     []string `json:"ids"`
@@ -26,11 +27,17 @@ type Guidance struct {
 	Input   string   `json:"input,omitempty"`
 }
 
-var intents = []string{"status", "doctor", "search", "wishlist", "downloads", "updates", "start", "stop", "restart", "check", "rollback", "sync", "backups", "export", "import", "logs", "playground", "time", "stats", "format", "encode", "help"}
+var intents = []string{"status", "doctor", "offline", "builtin", "search", "wishlist", "downloads", "updates", "start", "stop", "restart", "check", "rollback", "sync", "backups", "export", "import", "logs", "playground", "time", "stats", "format", "encode", "help"}
 var safeSearch = regexp.MustCompile(`^[\pL\pN][_ ./@+\pL\pN-]{0,89}$`)
 var identifier = regexp.MustCompile(`[a-zA-Z][a-zA-Z0-9_+.-]{1,70}`)
 var zoneName = regexp.MustCompile(`[A-Za-z]+/[A-Za-z_]+(?:/[A-Za-z_]+)?`)
-var negative = regexp.MustCompile(`(?i)不要|不用|别再|停止不了|不要再|别(启动|运行|停止|打开|更新|安装|重启)|不想|无需|\b(do not|don['’]t|never|avoid|without|not)\b`)
+var negative = regexp.MustCompile(`(?i)不要|不用|禁止|别再|请勿|切勿|先不|暂不|停止不了|不要再|别(给我|帮我|去|再)?(启动|运行|停止|打开|更新|安装|重启|关|开|动|回滚)|不想|无需|不允许|\b(do not|don['’]?t|never|avoid|without|not|no need|mustn['’]t|shouldn['’]t|should not|cannot)\b`)
+var destructive = regexp.MustCompile(`(?i)卸载|删除|清空|格式化硬盘|执行命令|\b(uninstall|delete|erase|remove|shell|powershell|cmd\.exe)\b`)
+var actionWords = regexp.MustCompile(`(?i)重新启动|重启|启动|停掉|停止|关闭|开启|回滚|回退|还原|同步|更新|升级|安装|导出|导入|诊断|测试连接|\b(start|launch|stop|shut down|restart|relaunch|roll ?back|turn on|turn off|sync|configure|install|update|upgrade|export|import|diagnose|check connection)\b`)
+var dependentAction = regexp.MustCompile(`(?i)如果|假如|除非|要是|然后|之后再|再帮我|否则|一旦|\b(if|unless|afterwards|then|otherwise|once it)\b`)
+var focusReference = regexp.MustCompile(`(?i)这个服务|这个工具|它|\b(this server|this tool|it|that server|that tool)\b`)
+var latinLabel = regexp.MustCompile(`^[a-zA-Z0-9_. +@-]+$`)
+var vsCodeName = regexp.MustCompile(`(?i)\b(vs ?code|visual studio code)\b`)
 var clientNames = []struct {
 	id   string
 	keys []string
@@ -38,7 +45,7 @@ var clientNames = []struct {
 	{"desktop", []string{"claude desktop", "claude 桌面"}},
 	{"claude", []string{"claude code", "claude-code"}},
 	{"codex", []string{"codex"}}, {"cursor", []string{"cursor"}},
-	{"gemini", []string{"gemini"}}, {"vscode-local", []string{"vs code local", "vscode local"}},
+	{"gemini", []string{"gemini"}}, {"vscode-local", []string{"vs code local", "vscode local", "vs code 本地", "vscode 本地"}},
 	{"vscode", []string{"copilot"}},
 }
 
@@ -101,10 +108,23 @@ func timeZone(input string) string {
 		{"America/Los_Angeles", []string{"旧金山", "洛杉矶", "san francisco", "los angeles"}},
 		{"Europe/Paris", []string{"巴黎", "paris"}}, {"Europe/Berlin", []string{"柏林", "berlin"}},
 		{"Australia/Sydney", []string{"悉尼", "sydney"}},
+		{"Australia/Melbourne", []string{"墨尔本", "melbourne"}}, {"Pacific/Auckland", []string{"奥克兰", "auckland"}},
+		{"America/Chicago", []string{"芝加哥", "chicago"}}, {"America/Toronto", []string{"多伦多", "toronto"}},
+		{"America/Vancouver", []string{"温哥华", "vancouver"}}, {"America/Sao_Paulo", []string{"圣保罗", "sao paulo", "são paulo"}},
+		{"Asia/Seoul", []string{"首尔", "韩国", "seoul"}}, {"Asia/Kolkata", []string{"印度", "新德里", "mumbai", "india", "delhi", "kolkata"}},
+		{"Asia/Bangkok", []string{"曼谷", "bangkok"}}, {"Asia/Dubai", []string{"迪拜", "dubai"}},
+		{"Europe/Rome", []string{"罗马", "rome"}}, {"Europe/Madrid", []string{"马德里", "madrid"}}, {"Europe/Amsterdam", []string{"阿姆斯特丹", "amsterdam"}},
+		{"Africa/Cairo", []string{"开罗", "cairo"}}, {"Africa/Johannesburg", []string{"约翰内斯堡", "johannesburg"}},
 	} {
 		if hasTerm(s, a.terms...) {
 			return a.name
 		}
+	}
+	if hasTerm(s, "utc", "世界时", "格林威治") {
+		return "UTC"
+	}
+	if hasTerm(s, "time in ", "time is it in ", "time at ", "的时间", "当地", "现在几点") && !slices.Contains([]string{"现在几点", "现在的时间", "现在是几点"}, strings.Trim(s, "？?。! ")) {
+		return ""
 	}
 	return "UTC"
 }
@@ -132,6 +152,10 @@ func offlineSuggestion(input string) Suggestion {
 	case hasTerm(s, "几点", "现在时间", "现在的时间", "当前时间", "时间是", "what time", "current time", "current_time", "time in"):
 		v.Intent = "time"
 		v.Query = timeZone(input)
+	case hasTerm(s, "离线目录", "本地缓存", "缓存目录", "离线缓存", "offline catalog", "offline catalogue", "cached tools", "cached servers", "cached listings", "browse offline"):
+		v.Intent = "offline"
+	case hasTerm(s, "内置工具", "内置服务", "自带的工具", "无需安装", "不需要安装", "built-in tools", "built-in servers", "builtin tools", "tools without installing"):
+		v.Intent = "builtin"
 	case hasTerm(s, "心愿单", "愿望单", "wishlist", "wish list"):
 		v.Intent = "wishlist"
 	case hasTerm(s, "下载管理", "下载进度", "下载列表", "downloads", "download queue"):
@@ -144,7 +168,7 @@ func offlineSuggestion(input string) Suggestion {
 		v.Intent = "backups"
 	case hasTerm(s, "回滚", "回退", "上一版本", "rollback", "roll back", "previous version"):
 		v.Intent = "rollback"
-	case hasTerm(s, "配置到", "同步", "接入", "配置给", "绑定到", "分发", "客户端", "连接到", "添加到", "sync", "configure", "clients", "connect to", "set up for"):
+	case hasTerm(s, "配置到", "同步", "配置进", "接到", "配置在", "接入", "配置给", "绑定到", "分发", "客户端", "连接到", "添加到", "sync", "configure", "clients", "connect to", "set up for"):
 		v.Intent = "sync"
 	case hasTerm(s, "日志", "记录", "logs", "history"):
 		v.Intent = "logs"
@@ -152,15 +176,15 @@ func offlineSuggestion(input string) Suggestion {
 		v.Intent = "updates"
 	case hasTerm(s, "卸载", "删除", "清空", "uninstall", "delete", "remove", "shell", "powershell", "cmd.exe"):
 		v.Intent = "help"
-	case hasTerm(s, "重启", "重新启动", "restart", "relaunch"):
+	case hasTerm(s, "重启", "重新启动", "重新运行", "restart", "relaunch"):
 		v.Intent = "restart"
 	case hasTerm(s, "停止", "停掉", "关闭", "stop ", "shut down", "turn off") || s == "stop":
 		v.Intent = "stop"
-	case hasTerm(s, "运行中", "运行着", "正在运行", "哪些服务", "几个", "状态", "清单", "有多少", "已安装", "status", "running", "how many", "list servers", "list my", "installed"):
+	case hasTerm(s, "运行中", "运行着", "正在运行", "运行的服务", "在跑", "哪些在运行", "停了", "已停止", "运行情况", "stopped servers", "servers are stopped", "active servers", "哪些服务", "几个", "状态", "清单", "有多少", "已安装", "status", "running", "how many", "list servers", "list my", "installed"):
 		v.Intent = "status"
-	case hasTerm(s, "启动", "开启", "打开服务", "运行 ", "运行一下", "start ", "launch ", "turn on") || s == "start":
+	case hasTerm(s, "启动", "开启", "打开服务", "运行 ", "运行下", "打开 harbor", "运行一下", "start ", "launch ", "run ", "turn on") || s == "start":
 		v.Intent = "start"
-	case hasTerm(s, "连接测试", "测试连接", "测试服务", "检查连接", "测试一下", "ping", "test connection", "check connection", "check "):
+	case hasTerm(s, "连接测试", "测试连接", "测试服务", "检查连接", "检查一下", "测试一下", "连通性", "ping ", "test connection", "check connection", "check "):
 		v.Intent = "check"
 	case hasTerm(s, "检查", "健康", "自检", "health"):
 		v.Intent = "doctor"
@@ -187,16 +211,16 @@ func matchTargets(servers []Server, input, target, focus string) []string {
 			}
 			label = strings.ToLower(label)
 			match := strings.Contains(s, label)
-			if identifier.MatchString(label) {
+			if latinLabel.MatchString(label) {
 				match = regexp.MustCompile(`(?:^|[^a-z0-9_-])` + regexp.QuoteMeta(label) + `(?:$|[^a-z0-9_-])`).MatchString(s)
 			}
-			if match || (strings.EqualFold(label, target) && strings.Contains(s, strings.ToLower(target))) {
+			if match {
 				ids = append(ids, server.ID)
 				break
 			}
 		}
 	}
-	if len(ids) == 0 && hasTerm(s, "这个服务", "这个工具", "它", " this server", " it", " that server") && slices.ContainsFunc(servers, func(v Server) bool { return v.ID == focus }) {
+	if len(ids) == 0 && target == "" && focusReference.MatchString(s) && slices.ContainsFunc(servers, func(v Server) bool { return v.ID == focus }) {
 		ids = append(ids, focus)
 	}
 	return ids
@@ -206,8 +230,32 @@ func resolveSuggestion(v Suggestion, input, focus string, servers []Server) (Gui
 	if !slices.Contains(intents, v.Intent) || !clean(v.Query, 2048) || !clean(v.Target, 120) || !clean(strings.ReplaceAll(v.Answer, "\n", " "), 2500) {
 		return Guidance{}, fail("assistantReply")
 	}
-	if negative.MatchString(input) && !slices.Contains([]string{"doctor", "status", "help", "search"}, v.Intent) {
-		return Guidance{Suggestion: Suggestion{Intent: "help"}, IDs: []string{}, Clients: []string{}}, nil
+	deferAction := func(reason string) (Guidance, error) {
+		return Guidance{Suggestion: Suggestion{Intent: "help"}, IDs: []string{}, Clients: []string{}, Reason: reason}, nil
+	}
+	// Literal tool input is data. Only the part before the payload is an instruction.
+	command := input
+	if slices.Contains([]string{"stats", "encode", "format"}, v.Intent) {
+		if i := strings.IndexAny(input, ":：“「\""); i >= 0 {
+			command = input[:i]
+		}
+	}
+	if destructive.MatchString(command) {
+		return deferAction("unsupported")
+	}
+	if !slices.Contains([]string{"status", "help", "offline", "builtin"}, v.Intent) {
+		if negative.MatchString(command) && v.Intent != "doctor" {
+			return deferAction("negative")
+		}
+		if len(actionWords.FindAllString(command, 2)) > 1 || dependentAction.MatchString(command) {
+			return deferAction("multiple")
+		}
+	}
+	if slices.Contains([]string{"start", "stop", "restart", "check", "rollback", "sync", "updates", "doctor"}, v.Intent) && offlineSuggestion(input).Intent != v.Intent {
+		return deferAction("unclear")
+	}
+	if v.Intent == "help" {
+		return g, nil
 	}
 	g.IDs = matchTargets(servers, input, v.Target, focus)
 	s := strings.ToLower(input)
@@ -232,6 +280,9 @@ func resolveSuggestion(v Suggestion, input, focus string, servers []Server) (Gui
 			if hasTerm(s, c.keys...) {
 				g.Clients = append(g.Clients, c.id)
 			}
+		}
+		if vsCodeName.MatchString(s) && !slices.Contains(g.Clients, "vscode-local") && !slices.Contains(g.Clients, "vscode") {
+			g.Clients = append(g.Clients, "vscode")
 		}
 	case "time", "stats", "format", "encode":
 		g.Tool = map[string]string{"time": "current_time", "stats": "text_stats", "format": "format_json", "encode": "encode_url"}[v.Intent]
@@ -306,14 +357,10 @@ func (h *Hub) suggest(ctx context.Context, r Request, cli *http.Client) (Guidanc
 	servers := make([]Server, 0, len(p.Servers))
 	for _, srv := range p.Servers {
 		servers = append(servers, Server{ID: srv.ID, Name: srv.Name, Key: srv.Key, Builtin: srv.Builtin})
-		if r.Source != "offline" {
-			for _, value := range protectedValues(srv.Vars) {
-				if carriesProtected(input, []string{value}) || carriesProtected(r.Model, []string{value}) {
-					h.mu.Unlock()
-					return Guidance{}, fail("assistantInput")
-				}
-			}
-		}
+	}
+	if h.d.includesProtected(input, r.Model) {
+		h.mu.Unlock()
+		return Guidance{}, fail("assistantInput")
 	}
 	h.mu.Unlock()
 	v := offlineSuggestion(input)

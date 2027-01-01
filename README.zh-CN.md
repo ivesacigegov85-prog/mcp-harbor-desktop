@@ -14,13 +14,36 @@
 
 把常用的 AI 扩展放在自己的工具库里。从官方 MCP 目录查找服务，加入心愿单，确认后安装，分发到多个客户端。更换电脑时，可以带走配置和心愿单。核心功能免费，采用 [MIT 许可证](LICENSE)。本地管理无需注册 Harbor 账户，也无需中心服务器。
 
-**1.1.0 · [下载 Windows、macOS 或 Linux 版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds)** · [安装与校验](docs/INSTALL.md) · [验证范围](docs/TESTING.md)
+**1.2.0 · [下载 Windows、macOS 或 Linux 版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/tag/v1.2.0)** · [安装与校验](docs/INSTALL.md) · [验证范围](docs/TESTING.md)
 
-安装包单独保存在构建分支。Windows 版尚无发行者签名，macOS 版只有本地签名，未公证。项目独立开发，与已有的 [MCP Harbor 目录](https://mcpharbor.app/) 无隶属关系。
+[备用下载](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.2-builds) 提供安装包、源码和校验文件。Windows 版尚无发行者签名，macOS 版只有本地签名，未公证。项目独立开发，与已有的 [MCP Harbor 目录](https://mcpharbor.app/) 无隶属关系。
 
 ![中文概览界面，显示三个内置服务、两个运行中的本地进程和实际资源采样](docs/media/overview-zh.png)
 
 截图来自独立测试方案，展示了三个真实内置服务。首次打开只有处于停止状态的 Harbor Toolbox。
+
+## 只记得工具名，也能直接找到它
+
+先启动 **Harbor Toolbox**，按 **Ctrl K** 或 **⌘ K**，输入 `text stats` 并回车。工作台会打开 `text_stats` 的参数结构。核对内容后再确认调用。搜索只读取已连接服务的工具名称，不会启动其他服务。
+
+![在已连接的服务里查找工具](docs/media/tool-search.png)
+
+**[1.2.0 新功能](docs/RELEASE-1.2.0.md)**
+
+- **发现 → 离线目录** 可以按名称、描述、格式和版本筛选最近浏览过的目录记录。工作和个人方案分别保存。准备安装时点“联网核对”。
+- **我的服务** 可以只对选中的服务运行诊断或应用到客户端。批量操作支持跳过排队项、只重试失败项。恢复快照时，如果预览后服务配置发生了变化，Harbor 会请你重新核对。
+- **AI 助手** 支持“打开离线目录”“把 Harbor Toolbox 同步到 VS Code”等指令。遇到互相冲突的动作会请你分步说明。搜索和模型请求发送前会检查已保存的受保护值。
+
+<details>
+<summary>查看离线检索和部分启动失败时的操作界面</summary>
+
+![在本机检索真实目录缓存](docs/media/offline-catalog.png)
+
+下图在隔离方案中故意填写了一个不存在的程序路径。两项内置服务已启动，可单独重试失败的那一项。
+
+![批量启动结果与单独重试](docs/media/batch-report.png)
+
+</details>
 
 ## 用一句话开始
 

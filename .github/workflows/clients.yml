@@ -35,6 +35,42 @@ jobs:
       - run: go mod verify
       - name: Check dependencies against the Go vulnerability database
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./internal/harbor
+  reliability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install Linux headers required to vet the Wails desktop
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config
+      - run: go vet ./...
+      - run: pnpm coverage
+      - name: Repeat seven independent workflows 100 times
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -json -count=100 -timeout=10m -run '^(TestConfigRoundTrip|TestLifecycleAndRollback|TestProfilesAndMigration|TestSnapshotReviewRevision|TestAssistantConfirmationLanguage|TestConflictsAndDrift|TestCompensatingRestore)$' ./internal/harbor > "$RUNNER_TEMP/repetitions.jsonl" || {
+            jq -r 'select(.Action=="fail" or .Action=="output" and (.Output|contains(".go:"))) | [.Test,.Output] | @tsv' "$RUNNER_TEMP/repetitions.jsonl" | tail -30
+            exit 1
+          }
+          jq -es 'map(select(.Action=="pass" and .Test!=null)) | group_by(.Test) | map({test:.[0].Test,passed:length}) | if length==7 and all(.passed==100) then . else error("Missing completed workflows") end' "$RUNNER_TEMP/repetitions.jsonl"
+          echo '700 workflow repetitions passed'
+      - name: Check the core under the race detector
+        run: go test -race -count=1 -timeout=6m ./internal/harbor
   interop:
     timeout-minutes: 16
     strategy:

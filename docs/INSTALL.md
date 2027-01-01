@@ -1,6 +1,6 @@
-# MCP Harbor Desktop 1.1.0
+# MCP Harbor Desktop 1.2.0
 
-[All downloads · 下载目录](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/SHA256SUMS.txt) · [Source archive · 源码](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-source.zip?raw=1) · [Test matrix · 实测范围](TESTING.md)
+[GitHub Release · 正式版](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/tag/v1.2.0) · [All downloads · 下载目录](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.2-builds) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/SHA256SUMS.txt) · [Source archive · 源码](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-source.zip) · [Test matrix · 实测范围](TESTING.md)
 
 Use the build for your operating system and processor. If GitHub opens a file page, choose **Download raw file**. The application itself works offline with its bundled servers and does not require a Harbor account.
 
@@ -8,12 +8,12 @@ Use the build for your operating system and processor. If GitHub opens a file pa
 
 | System / 平台 | Architecture / 架构 | Recommended / 推荐 | Alternate / 备选 |
 | --- | --- | --- | --- |
-| Windows | x64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-x64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-x64-portable.zip?raw=1) |
-| Windows | ARM64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-arm64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-arm64-portable.zip?raw=1) |
-| macOS | Apple silicon | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-macos-arm64.dmg?raw=1) | — |
-| macOS | Intel | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-macos-x64.dmg?raw=1) | — |
-| Linux | x64 / amd64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-x64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-x64.tar.gz?raw=1) |
-| Linux | ARM64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-arm64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-arm64.tar.gz?raw=1) |
+| Windows | x64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-windows-x64-setup.exe) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-windows-x64-portable.zip) |
+| Windows | ARM64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-windows-arm64-setup.exe) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-windows-arm64-portable.zip) |
+| macOS | Apple silicon | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-macos-arm64.dmg) | — |
+| macOS | Intel | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-macos-x64.dmg) | — |
+| Linux | x64 / amd64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-linux-x64.deb) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-linux-x64.tar.gz) |
+| Linux | ARM64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-linux-arm64.deb) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/download/v1.2.0/MCP-Harbor-Desktop-1.2.0-linux-arm64.tar.gz) |
 
 ## Verify the download · 校验文件
 
@@ -22,14 +22,14 @@ Compare the full value with the line for the same filename in `SHA256SUMS.txt`. 
 对照清单中同名文件的完整 SHA-256。下列命令只读取文件。若校验不一致，请停止安装。校验和不能证明发行者身份。请遵守设备的安全策略，不要关闭系统保护。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\MCP-Harbor-Desktop-1.1.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\MCP-Harbor-Desktop-1.2.0-windows-x64-setup.exe
 ```
 
 ```sh
 # macOS
-shasum -a 256 MCP-Harbor-Desktop-1.1.0-macos-arm64.dmg
+shasum -a 256 MCP-Harbor-Desktop-1.2.0-macos-arm64.dmg
 # Linux
-sha256sum MCP-Harbor-Desktop-1.1.0-linux-x64.deb
+sha256sum MCP-Harbor-Desktop-1.2.0-linux-x64.deb
 ```
 
 ## Windows
@@ -53,6 +53,12 @@ Ubuntu 24.04 is the tested distribution. Inspect the .deb with the system packag
 The Debian package allows WebKit to create the user namespace needed for its sandbox on [Ubuntu 24.04](https://documentation.ubuntu.com/release-notes/24.04/). The alternate tar archive contains the same executable and desktop files, without the system policy. Unpack in a private directory and launch `usr/bin/mcp-harbor` inside it on a compatible system. If namespace restrictions prevent startup, use the native Debian package. Leave browser sandboxing and system-wide restrictions enabled.
 
 已测 Ubuntu 24.04。建议在系统软件管理器中打开 DEB，先检查依赖和管理员权限。安装会加入菜单、可执行文件和仅针对 `/usr/bin/mcp-harbor` 的 AppArmor 规则，供 WebKit 沙箱创建用户命名空间。需要 GTK 4、WebKitGTK 6、D-Bus 和已解锁的密钥环。tar.gz 提供相同程序，不包含系统策略。在限制用户命名空间的系统上优先用 DEB，保留系统和浏览器的安全设置。
+
+## Upgrading from 1.1 · 从 1.1 升级
+
+Export your current profile, keep the prior installer, quit Harbor from the tray and close clients that use it. Keep the same OS account, application location and credential store. Do not copy the encrypted database to a new computer. Use Migration and supply protected variables on the target machine. The old shared search cache is retired. Search again in each profile to populate its offline catalog.
+
+先导出方案并保留原安装包。退出托盘里的 Harbor，关闭引用它的客户端。原地升级请沿用原账户、路径和系统凭据。换电脑请通过导入迁移文件恢复，再补填受保护变量。旧版共用的搜索缓存不再展示，升级后在每个方案重新搜索即可建立独立的离线目录。
 
 ## First run · 首次运行
 

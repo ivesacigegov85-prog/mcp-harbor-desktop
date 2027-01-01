@@ -1,6 +1,6 @@
 # MCP Harbor Desktop 1.1.0
 
-[Download · 下载](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds) · [Checksums · 校验和](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/SHA256SUMS.txt) · [Install · 安装](INSTALL.md) · [Verification · 实测](TESTING.md) · [Security · 安全](SECURITY-REVIEW.md)
+[Download · 下载](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds) · [Checksums · 校验和](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/SHA256SUMS.txt) · [Install · 安装](INSTALL.md) · [Verification · 实测](TESTING-1.1.0.md) · [Security · 安全](SECURITY-REVIEW-1.1.0.md)
 
 ## 中文
 

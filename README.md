@@ -14,13 +14,36 @@
 
 Build a personal library of AI tools. Browse the official MCP Registry, save a server to a wishlist, install a version you choose, connect it to several clients and take your profile to another computer. Harbor runs locally, requires no Harbor account and is free under the [MIT license](LICENSE).
 
-**1.1.0 · [Download for Windows, macOS or Linux](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds)** · [Installation and SHA-256](docs/INSTALL.md) · [What we verified](docs/TESTING.md)
+**1.2.0 · [Download for Windows, macOS or Linux](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/releases/tag/v1.2.0)** · [Installation and SHA-256](docs/INSTALL.md) · [What we verified](docs/TESTING.md)
 
-The packages are in the repository’s separate builds branch. Windows builds are unsigned. macOS apps are ad hoc signed and unnotarized. This independent project has no affiliation with the similarly named [MCP Harbor directory](https://mcpharbor.app/).
+The [download mirror](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.2-builds) also includes a source archive and SHA-256 checksums. Windows builds are unsigned. macOS apps are ad hoc signed and unnotarized. This independent project has no affiliation with the similarly named [MCP Harbor directory](https://mcpharbor.app/).
 
 ![The running desktop interface with three bundled servers, two live processes and recent activity](docs/media/overview.png)
 
 The screenshot uses an isolated profile with the three bundled servers. The readings and events come from the running application. A fresh profile starts with only Harbor Toolbox, stopped.
+
+## Find a tool without remembering its server
+
+Start **Harbor Toolbox**, press **Ctrl K** or **⌘ K**, type `text stats` and press Enter. Harbor opens the tool in Playground with its parameter schema. You can inspect the request before sending it. Quick search reads names from connected servers without starting any others.
+
+![Search for a live tool by name and inspect it in Playground](docs/media/tool-search.png)
+
+**New in [1.2.0](docs/RELEASE-1.2.0.md)**
+
+- **Discover → Offline catalog** lets you filter recent Registry results by name, description, format or version without a connection. Use **Verify online** before setup. Cached pages belong to the current profile.
+- **My Servers** can hand a selection to MCP Doctor or Clients. During a batch, skip queued items or retry just the failures. Opening a recovery preview binds it to the server configuration you saw.
+- **Ask Harbor** recognizes requests like “Show cached tools” and “Sync Harbor Toolbox to VS Code”. It asks you to separate conflicting operations and checks for protected values before sending a search or a model request.
+
+<details>
+<summary>Offline browsing and a batch with one missing runtime</summary>
+
+![Local filtering on previously downloaded public Registry metadata](docs/media/offline-catalog.png)
+
+The last row below is a deliberately missing executable in an isolated profile. Two bundled servers started successfully.
+
+![Real partial startup result with a retry for the failed row only](docs/media/batch-report.png)
+
+</details>
 
 ## Ask Harbor
 

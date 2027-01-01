@@ -12,6 +12,8 @@ import (
 // The UI can select registered actions and target identifiers. File paths,
 // shell commands for installation, and destinations come from the backend.
 type Request struct {
+	Revision  *int        `json:"revision"`
+	Launch    []string    `json:"launch"`
 	Model     string      `json:"model"`
 	Target    string      `json:"target"`
 	ID        string      `json:"id"`
@@ -80,6 +82,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return nil, h.Remove(r.ID, r.Confirmed)
 	case "start", "restart", "stop", "check":
 		return h.Run(ctx, r.ID, action, r.Confirmed)
+	case "toolIndex":
+		return h.toolIndex(r.ID)
 	case "inspect":
 		return h.Inspect(r.ID)
 	case "call":
@@ -89,7 +93,10 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 	case "snapshot":
 		return nil, h.Snapshot(r.Name)
 	case "restoreSnapshot":
-		return h.RestoreSnapshot(r.ID, r.Confirmed)
+		if r.Revision == nil {
+			return nil, fail("drift")
+		}
+		return h.restoreSnapshot(r.ID, r.Confirmed, r.Revision)
 	case "profile":
 		return nil, h.Profile(r.ID, r.Name)
 	case "export":
@@ -122,6 +129,10 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		}
 		slices.Sort(names)
 		return names, nil
+	case "catalog":
+		return h.catalog(ctx, r.ID)
+	case "clearCatalog":
+		return nil, h.clearCatalog(r.ID, r.Confirmed)
 	case "search":
 		return h.Search(ctx, nonempty(r.Source, "official"), strings.TrimSpace(r.Input), r.Cursor, r.Popular)
 	case "repository":
@@ -143,10 +154,39 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 	case "updates":
 		return h.Updates(ctx), nil
 	case "doctor":
-		return h.Doctor(ctx, r.IDs, r.Confirmed)
+		return h.doctor(ctx, r.IDs, r.Confirmed, r.Revision, append([]string{}, r.Launch...))
 	default:
 		return nil, fail("unknown")
 	}
+}
+
+type ToolLabel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Quick search only reads the last successful inspection. It never wakes
+// a server, fetches fresh metadata, or copies schemas or descriptions.
+func (h *Hub) toolIndex(profile string) ([]ToolLabel, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed || profile != h.d.Active {
+		return nil, fail("drift")
+	}
+	labels := []ToolLabel{}
+	for _, s := range h.d.active().Servers {
+		if session := h.running[s.ID]; session != nil {
+			for _, tool := range session.info.Tools {
+				if len(labels) >= 4096 {
+					return labels, nil
+				}
+				if clean(tool.Name, 240) && tool.Name != "" {
+					labels = append(labels, ToolLabel{s.ID, tool.Name})
+				}
+			}
+		}
+	}
+	return labels, nil
 }
 
 type Finding struct {
@@ -170,14 +210,29 @@ type Report struct {
 }
 
 func (h *Hub) Doctor(ctx context.Context, ids []string, approved bool) (Report, error) {
+	return h.doctor(ctx, ids, approved, nil, nil)
+}
+
+// The desktop supplies an explicit launch list. A server that disconnected
+// after the user reviewed the dialog must not silently be launched again.
+func (h *Hub) doctor(ctx context.Context, ids []string, approved bool, revision *int, launch []string) (Report, error) {
 	if !approved {
 		return Report{}, fail("confirm")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	h.mu.Lock()
+	if revision != nil && h.reviewRevision != *revision {
+		h.mu.Unlock()
+		return Report{}, fail("drift")
+	}
 	p := clone(h.d.active())
 	h.mu.Unlock()
+	for _, id := range ids {
+		if p.server(id) == nil {
+			return Report{}, fail("drift")
+		}
+	}
 	report := Report{When: now(), Platform: platformID(), Version: Version, Results: []Finding{}, Clients: map[string]string{}}
 	runtimes := make(chan []Runtime, 1)
 	go func() { runtimes <- Runtimes(ctx) }()
@@ -199,7 +254,7 @@ func (h *Hub) Doctor(ctx context.Context, ids []string, approved bool) (Report, 
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			report.Results[i] = h.checkServer(ctx, s)
+			report.Results[i] = h.checkApproved(ctx, s, launch == nil || s.Builtin != "" || slices.Contains(launch, s.ID))
 		})
 	}
 	wg.Wait()
@@ -212,6 +267,9 @@ func (h *Hub) Doctor(ctx context.Context, ids []string, approved bool) (Report, 
 }
 
 func (h *Hub) checkServer(ctx context.Context, s Server) Finding {
+	return h.checkApproved(ctx, s, true)
+}
+func (h *Hub) checkApproved(ctx context.Context, s Server, launch bool) Finding {
 	row := Finding{ID: s.ID, Transport: s.Transport, Missing: s.missing()}
 	if s.Review {
 		row.Problem = "review"
@@ -222,7 +280,7 @@ func (h *Hub) checkServer(ctx context.Context, s Server) Finding {
 		return row
 	}
 	begin := time.Now()
-	info, e := h.run(ctx, s.ID, "check", true, s.signature())
+	info, e := h.run(ctx, s.ID, "check", launch, s.signature())
 	row.MS = time.Since(begin).Milliseconds()
 	if e != nil {
 		row.Problem = e.Error()

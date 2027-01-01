@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Offline } from './Offline'
 import { Comparison, StoreCollections, StoreFilters, StorePins, formats, defaults } from './Store'
 import { Sparkles, GitCompareArrows } from 'lucide-react'
 import { templates } from './extensions'
@@ -179,6 +180,19 @@ function SaveListing({ source, name }: { source: string; name: string }) {
   )
 }
 
+// Each installer has a fixed upstream. Never reinterpret a package from a
+// different ecosystem or registry as one served by the default endpoint.
+function knownOrigin(p: Artifact) {
+  if (!p.registryBaseUrl) return true
+  const base = p.registryBaseUrl.replace(/\/$/, '')
+  if (p.registryType === 'npm') return base === 'https://registry.npmjs.org'
+  if (p.registryType === 'pypi') return ['https://pypi.org', 'https://pypi.org/simple'].includes(base)
+  const ghcr = p.identifier.startsWith('ghcr.io/')
+  return ghcr
+    ? base === 'https://ghcr.io'
+    : ['https://docker.io', 'https://registry-1.docker.io'].includes(base)
+}
+
 function Detail({
   item,
   close,
@@ -203,19 +217,12 @@ function Detail({
     pkg &&
     ((pkg.runtimeArguments || []).some((a) => a.isRequired) ||
       (pkg.packageArguments || []).some((a) => a.isSecret) ||
-      (!!pkg.registryBaseUrl &&
-        ![
-          'https://registry.npmjs.org',
-          'https://pypi.org',
-          'https://registry.npmjs.org/',
-          'https://pypi.org/',
-          'https://pypi.org/simple',
-          'https://docker.io',
-          'https://ghcr.io',
-          'https://registry-1.docker.io',
-        ].includes(pkg.registryBaseUrl)))
+      !knownOrigin(pkg))
+  const [checking, setChecking] = useState(false)
+  const [issue, setIssue] = useState<unknown>()
+  const [attempt, retry] = useState(0)
   useEffect(() => {
-    if (item.repository.url && repo.stars == null)
+    if (!item.page?.cached && item.repository.url && repo.stars == null)
       void api<typeof repo>('repository', { input: item.repository.url })
         .then(setRepo)
         .catch(() => {})
@@ -223,16 +230,24 @@ function Detail({
   useEffect(() => {
     let valid = true
     setMeta(undefined)
-    if (data?.server.package)
+    setIssue(undefined)
+    const verify = !!data?.server.package && !blocked && !item.page?.cached
+    setChecking(verify)
+    if (verify && data)
       void api<Requirements>('metadata', { server: data.server })
         .then((v) => {
           if (valid) setMeta(v)
         })
-        .catch(() => {})
+        .catch((e) => {
+          if (valid) setIssue(e)
+        })
+        .finally(() => {
+          if (valid) setChecking(false)
+        })
     return () => {
       valid = false
     }
-  }, [index, item])
+  }, [index, item, attempt])
   const unknown = t('未提供', 'Not reported')
   return (
     <Modal
@@ -255,7 +270,7 @@ function Detail({
           ) : (
             <Btn
               className="primary"
-              disabled={!data || !!blocked}
+              disabled={!data || !!blocked || !!item.page?.cached}
               onClick={() => {
                 if (data) {
                   close()
@@ -294,13 +309,40 @@ function Detail({
           </div>
         </div>
       )}
+      {item.page?.cached && (
+        <Info warn>
+          {t(
+            '当前是离线副本。请联网重新查询，核对发布者和版本后再配置。',
+            'This is a cached copy. Search online again to verify the publisher and version before setup.',
+          )}
+        </Info>
+      )}
+      {checking && (
+        <p className="flex gap-2 items-center mini" role="status">
+          <Spinner />
+          {t('正在核对包源元数据…', 'Checking package metadata…')}
+        </p>
+      )}
+      {!!issue && (
+        <div className="metadata-warning">
+          <ErrorBox error={issue} />
+          <Btn onClick={() => retry((n) => n + 1)}>
+            <RefreshCw />
+            {t('重新核对软件包', 'Retry package check')}
+          </Btn>
+        </div>
+      )}
       <dl className="facts">
         <div>
           <dt>{t('来源', 'Source')}</dt>
           <dd>{source}</dd>
         </div>
         <div>
-          <dt>{t('目录最新版本', 'Latest in registry')}</dt>
+          <dt>
+            {item.page?.cached
+              ? t('缓存版本', 'Cached version')
+              : t('目录最新版本', 'Latest in registry')}
+          </dt>
           <dd>{item.version}</dd>
         </div>
         <div>
@@ -381,9 +423,27 @@ function Detail({
   )
 }
 export function Discover() {
-  const { t, view, refresh, notify, error, edit, navigate, ask, hint } = useApp()
-  const [filters, setFilters] = useState(defaults)
-  const [compare, setCompare] = useState<Listing[]>([])
+  const { t, view, refresh, notify, error, edit, navigate, ask, hint, browse } = useApp()
+  const remembered = hint ? undefined : browse.current
+  const [filters, setFilters] = useState(remembered?.filters ?? defaults)
+  const [compare, setCompare] = useState<Listing[]>(remembered?.compare ?? [])
+  const [query, setQuery] = useState(remembered?.term ?? '')
+  const [tab, setTab] = useState<'browse' | 'popular' | 'local' | 'saved' | 'offline'>(
+    hint?.tab ?? 'browse',
+  )
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState<Catalog | undefined>(remembered?.result)
+  const [selected, setSelected] = useState<Listing>()
+  const [err, setErr] = useState<unknown>()
+  const [filter, setFilter] = useState(remembered?.filter ?? 'all')
+  const [term, setTerm] = useState(remembered?.term ?? '')
+  const [sources, setSources] = useState<string[]>(['official'])
+  const [source, setSource] = useState(remembered?.source ?? 'official')
+  const [detailSource, setDetailSource] = useState({ registry: 'official', source: 'MCP Registry' })
+  const request = useRef(0)
+  const visited = useRef(new Set<string>())
+  const initialScroll = useRef(remembered?.scroll ?? 0)
+  const saved = view.profiles.find((p) => p.id === view.active)?.saved ?? []
   const resetFilters = () => {
     setFilters(defaults)
     setFilter('all')
@@ -397,48 +457,88 @@ export function Discover() {
           : rows,
     )
   }
-  const [query, setQuery] = useState(''),
-    [tab, setTab] = useState<'browse' | 'popular' | 'local' | 'saved'>(hint?.tab ?? 'browse')
-  const [loading, setLoading] = useState(false),
-    [result, setResult] = useState<Catalog>(),
-    [selected, setSelected] = useState<Listing>()
-  const [err, setErr] = useState<unknown>(),
-    [filter, setFilter] = useState('all'),
-    [term, setTerm] = useState('')
-  const saved = view.profiles.find((p) => p.id === view.active)?.saved ?? []
-  const [detailSource, setDetailSource] = useState({ registry: 'official', source: 'MCP Registry' })
+  function present(x: Listing, registry: string, page: Catalog) {
+    const info = x.page ?? { source: page.source, cached: page.cached, fetched: page.fetched }
+    setDetailSource({
+      registry,
+      source:
+        info.source +
+        ' · ' +
+        (info.cached ? t('缓存', 'Cached') + ' · ' : '') +
+        stamp(info.fetched, true),
+    })
+    setSelected({ ...x, page: info })
+  }
   async function resolveItem(registry: string, name: string) {
     if (loading) return
+    const id = ++request.current
     setLoading(true)
     setErr(undefined)
     try {
       const data = await api<Catalog>('search', { source: registry, input: name })
+      if (request.current !== id) return
       const item = data.items.find((row) => row.name === name)
       if (!item) throw Error('upstream')
-      setDetailSource({
-        registry,
-        source:
-          data.source +
-          ' · ' +
-          (data.cached ? t('缓存', 'Cached') + ' · ' : '') +
-          stamp(data.fetched, true),
-      })
-      setSelected(item)
+      present(item, registry, data)
     } catch (e) {
-      setErr(e)
+      if (request.current === id) setErr(e)
     } finally {
-      setLoading(false)
+      if (request.current === id) setLoading(false)
     }
   }
-  const [sources, setSources] = useState<string[]>(['official']),
-    [source, setSource] = useState('official')
   useEffect(() => {
     void api<string[]>('sources').then(setSources).catch(error)
     if (hint?.query) void search(hint.query)
+    const main = document.querySelector('main')
+    const frame = requestAnimationFrame(() => {
+      if (initialScroll.current) main?.scrollTo(0, initialScroll.current)
+    })
+    const track = () => {
+      if (main && browse.current && main.querySelector('.discovery'))
+        browse.current.scroll = main.scrollTop
+    }
+    main?.addEventListener('scroll', track)
+    return () => {
+      request.current++
+      cancelAnimationFrame(frame)
+      main?.removeEventListener('scroll', track)
+    }
   }, [])
+  useEffect(() => {
+    if (tab === 'browse' && !loading && !err) {
+      browse.current = {
+        source,
+        result,
+        term: result ? term : '',
+        compare,
+        filter,
+        filters,
+        scroll: document.querySelector('main')?.scrollTop ?? 0,
+      }
+    }
+  }, [tab, loading, result, term, compare, filter, filters, source, err, browse])
+  function switchTab(next: typeof tab) {
+    if (next === tab && next !== 'popular') return
+    request.current++
+    setLoading(false)
+    setSelected(undefined)
+    setErr(undefined)
+    setTab(next)
+    const stored = next === 'browse' ? browse.current : undefined
+    setFilters(stored?.filters ?? defaults)
+    setFilter(stored?.filter ?? 'all')
+    setCompare(stored?.compare ?? [])
+    setResult(stored?.result)
+    setSource(stored?.source ?? 'official')
+    setTerm(stored?.term ?? '')
+    setQuery(stored?.term ?? '')
+    if (next === 'popular') void search('', false, true)
+  }
   async function search(q: string, next = false, popular = false) {
-    if (loading) return
+    const id = ++request.current
+    const registry = popular ? 'official' : source
     if (!next) {
+      visited.current.clear()
       resetFilters()
       setSelected(undefined)
     }
@@ -448,28 +548,32 @@ export function Discover() {
     setErr(undefined)
     setTab(popular ? 'popular' : 'browse')
     if (!next) setResult(undefined)
+    const cursor = next ? (result?.cursor ?? '') : ''
     try {
       const page = await api<Catalog>('search', {
         input: q,
-        source,
-        cursor: next ? result?.cursor : '',
+        source: registry,
+        cursor,
         popular,
       })
-      setResult(
-        next && result
-          ? {
-              ...page,
-              items: [
-                ...result.items,
-                ...page.items.filter((p) => !result.items.some((x) => p.name === x.name)),
-              ],
-            }
-          : page,
-      )
+      if (request.current !== id) return
+      if (cursor) visited.current.add(cursor)
+      if (visited.current.has(page.cursor)) page.cursor = ''
+      const info = { source: page.source, fetched: page.fetched, cached: page.cached }
+      const items = page.items.map((x) => ({ ...x, page: info }))
+      const previous = next && result ? result.items : []
+      const merged = new Map(previous.map((x) => [x.name, x]))
+      for (const item of items) merged.set(item.name, item)
+      setResult({
+        ...page,
+        items: [...merged.values()],
+        cached: items.some((x) => x.page.cached) || previous.some((x) => x.page?.cached === true),
+      })
+      setCompare((rows) => rows.map((row) => merged.get(row.name) ?? row))
     } catch (e) {
-      setErr(e)
+      if (request.current === id) setErr(e)
     } finally {
-      setLoading(false)
+      if (request.current === id) setLoading(false)
     }
   }
   const builtins = [
@@ -522,15 +626,7 @@ export function Discover() {
   }
   function openDetail(x: Listing) {
     if (!result) return
-    setDetailSource({
-      registry: source,
-      source:
-        result.source +
-        ' · ' +
-        (result.cached ? t('缓存', 'Cached') + ' · ' : '') +
-        stamp(result.fetched, true),
-    })
-    setSelected(x)
+    present(x, source, result)
   }
   return (
     <>
@@ -557,6 +653,7 @@ export function Discover() {
             ['browse', t('官方目录', 'Registry')],
             ['popular', t('热门服务', 'Popular')],
             ['local', t('离线服务', 'Built-in')],
+            ['offline', t('离线目录', 'Offline catalog')],
             [
               'saved',
               <span className="wish-tab">
@@ -565,15 +662,7 @@ export function Discover() {
               </span>,
             ],
           ]}
-          onChange={(v: typeof tab) => {
-            if (loading) return
-            setTab(v)
-            setErr(undefined)
-            resetFilters()
-            setCompare([])
-            setResult(undefined)
-            if (v === 'popular') void search('', false, true)
-          }}
+          onChange={switchTab}
         />
         {sources.length > 1 && tab === 'browse' && (
           <select
@@ -581,6 +670,9 @@ export function Discover() {
             onChange={(e) => {
               setCompare([])
               resetFilters()
+              request.current++
+              setErr(undefined)
+              setLoading(false)
               setSource(e.target.value)
               setResult(undefined)
             }}
@@ -647,6 +739,9 @@ export function Discover() {
             {result && (
               <button
                 onClick={() => {
+                  request.current++
+                  setLoading(false)
+                  setErr(undefined)
                   setResult(undefined)
                   setQuery('')
                   setCompare([])
@@ -685,11 +780,33 @@ export function Discover() {
         </Info>
       )}
       <ErrorBox error={err} />
+      {!!err && (tab === 'browse' || tab === 'popular') && (
+        <div className="flex gap-2 mb-4">
+          <Btn onClick={() => search(term, !!result?.cursor, tab === 'popular')}>
+            <RefreshCw />
+            {t('重试', 'Retry')}
+          </Btn>
+          <Btn onClick={() => switchTab('offline')}>{t('查看离线目录', 'Open offline catalog')}</Btn>
+        </div>
+      )}
       {loading && !result && (
         <div className="loading">
           <Spinner />
           {t('读取目录…', 'Loading registry…')}
         </div>
+      )}
+      {tab === 'offline' && (
+        <Offline
+          resolve={resolveItem}
+          browse={() => switchTab('browse')}
+          busy={loading}
+          clear={() => {
+            browse.current = undefined
+            setCompare([])
+            setResult(undefined)
+          }}
+          bookmark={(registry, name) => <SaveListing source={registry} name={name} />}
+        />
       )}
       {tab === 'saved' && (
         <Section
@@ -773,9 +890,17 @@ export function Discover() {
               <ExternalLink />
             </button>
             <small>
-              {result.cached ? t('离线缓存', 'Offline cache') : t('获取时间', 'Fetched')} ·{' '}
-              {stamp(result.fetched, true)}
+              {result.cached
+                ? t(
+                    '含离线副本 · 详情显示各自时间',
+                    'Includes cached results · See details for timestamps',
+                  )
+                : t('本页获取时间', 'Page fetched') + ' · ' + stamp(result.fetched, true)}
             </small>
+            <Btn disabled={loading} onClick={() => search(term, false, tab === 'popular')}>
+              <RefreshCw />
+              {t('刷新结果', 'Refresh results')}
+            </Btn>
           </div>
           <div className="filter-row">
             {catalogGroups.map(([k, zh, en]) => (
@@ -821,6 +946,11 @@ export function Discover() {
                       </div>
                     </div>
                     <p>{x.description}</p>
+                    {x.page?.cached && (
+                      <small>
+                        {t('离线副本', 'Offline copy')} · {stamp(x.page.fetched, true)}
+                      </small>
+                    )}
                     <div className="checks">
                       {[
                         ...new Set([

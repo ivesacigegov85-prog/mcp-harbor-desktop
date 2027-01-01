@@ -1,0 +1,13 @@
+MCP Harbor Desktop 1.2.0 | Windows 10 x64
+Hosted Windows Server 2025 x64 builds tested again from verified Actions artifact
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340221
+MCP-Harbor-Desktop-1.2.0-windows-x64-setup.exe d990f7e3c3c1d404d499c3ad8db6ebbc87d28e5a43b7704b6ff2777c31195ed1
+MCP-Harbor-Desktop-1.2.0-windows-x64-portable.zip 3272356cd3002d56f15204f392a6413c4d3858362b441011cd67044bc330b286
+Hosted build, unpacked Harbor.exe SHA-256 b78a1f9f8247f6f00c9f93ed3b3c822e8e0ec02698e46f89e7b7ebb0ceda9110
+Local desktop build, Harbor.exe SHA-256 c9e97afa73b24d4d52502ba5ffa2bfe2e30293431d2af5f3f18401fda5deed02
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Portable archive verified

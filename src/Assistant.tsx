@@ -27,6 +27,8 @@ type Intent =
   | 'status'
   | 'doctor'
   | 'search'
+  | 'offline'
+  | 'builtin'
   | 'wishlist'
   | 'downloads'
   | 'updates'
@@ -42,6 +44,7 @@ type Intent =
   | 'encode'
   | 'help'
 type Guidance = {
+  reason?: 'negative' | 'multiple' | 'unclear' | 'unsupported'
   choices?: string[]
   intent: Intent
   target: string
@@ -117,6 +120,14 @@ export function Assistant({ draft, close }: { draft: string; close: () => void }
       '建议在官方目录中查找下列关键词，比较来源和安装条件。',
       'Try this search in the official Registry and compare installation options.',
     ),
+    offline: t(
+      '在当前方案的离线目录中查找最近浏览过的工具。',
+      'Search recently browsed tools in this profile’s offline catalog.',
+    ),
+    builtin: t(
+      '这些服务已随 Harbor 提供，无需安装，可直接在本机使用。',
+      'These servers ship with Harbor and work locally without installing anything.',
+    ),
     wishlist: t('打开当前方案保存的工具。', 'Open the tools saved in this profile.'),
     downloads: t(
       '查看安装任务、更新和待恢复的服务。',
@@ -156,6 +167,24 @@ export function Assistant({ draft, close }: { draft: string; close: () => void }
     help: t(
       '试着说“启动 Harbor Toolbox”、“打开日志”或“统计字数：你好”。一次说一件事。',
       'Try “Start Harbor Toolbox”, “Show logs” or “Count words: hello”. Ask for one task at a time.',
+    ),
+  }
+  const reasons = {
+    negative: t(
+      '你说不要执行操作，我会保持当前状态。',
+      'You asked me to avoid an action. Nothing has changed.',
+    ),
+    multiple: t(
+      '这句话包含多个步骤或条件。请先说第一步，例如“启动 Harbor Toolbox”。',
+      'This request includes multiple steps or a condition. Ask for the first step on its own.',
+    ),
+    unclear: t(
+      '没有从你的原话中确认这项操作。请直接说明动作和服务名称。',
+      'I couldn’t confirm this action from your message. Specify an action and a server name.',
+    ),
+    unsupported: t(
+      '助手不会删除服务或执行系统命令。如需卸载，请到“我的服务”逐项核对。',
+      'The assistant cannot delete servers or run shell commands. Review removals in My Servers.',
     ),
   }
   const examples = [
@@ -286,7 +315,11 @@ export function Assistant({ draft, close }: { draft: string; close: () => void }
         ...rows.slice(-5),
         {
           question: text,
-          summary: p.intent === 'help' && p.answer ? p.answer : summary[p.intent],
+          summary: p.reason
+            ? reasons[p.reason]
+            : p.intent === 'help' && p.answer
+              ? p.answer
+              : summary[p.intent],
           mode,
         },
       ])
@@ -389,13 +422,17 @@ export function Assistant({ draft, close }: { draft: string; close: () => void }
     close()
     switch (intent) {
       case 'doctor':
-        void doctor()
+        void doctor(p.ids)
         break
       case 'updates':
         void update()
         break
       case 'downloads':
         downloads()
+        break
+      case 'offline':
+      case 'builtin':
+        navigate('discover', '', { tab: intent === 'offline' ? 'offline' : 'local' })
         break
       case 'wishlist':
         navigate('discover', '', { tab: 'saved' })
@@ -682,6 +719,19 @@ export function Assistant({ draft, close }: { draft: string; close: () => void }
           )}
           {needsServer.includes(plan.intent) && (
             <>
+              {!target && options.length > 0 && (
+                <small>
+                  {plan.ids.length > 1
+                    ? t(
+                        '匹配到多个服务，请手动选择一个。',
+                        'Multiple servers matched. Choose one to continue.',
+                      )
+                    : t(
+                        '没有找到明确的目标，请选择服务。',
+                        'No exact target found. Choose a server to continue.',
+                      )}
+                </small>
+              )}
               {options.length ? (
                 <select
                   value={target}

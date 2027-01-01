@@ -1,0 +1,190 @@
+MCP Harbor Desktop 1.2.0 | selected GitHub Actions output, UTC 2027-01-01
+OS and protocol checks, installer results and file hashes. CI timing prefixes omitted.
+Native code 2ddb958279ca1c002e6294a24e77082281301821
+Client workflow 76df3171d6230ef6a27b5b8e7f832288a7ee0ac4
+
+check (windows-2025) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340221
+Microsoft Windows Server 2025
+go version go1.27.5 windows/amd64
+Microsoft Windows Server 2025 Datacenter
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on windows
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> windows/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 88.8% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified win32 x64
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+Portable archive verified
+Startup 1 alive true catalog true events 2
+Startup 2 alive true catalog true events 3
+Encrypted 1.1.0 catalog opened twice without replacement
+All six uninstall checks passed after 16 ms
+Per-user 1.1.0 to 1.2.0, Start menu, registry, protocol and uninstall verified
+3272356cd3002d56f15204f392a6413c4d3858362b441011cd67044bc330b286  MCP-Harbor-Desktop-1.2.0-windows-x64-portable.zip
+d990f7e3c3c1d404d499c3ad8db6ebbc87d28e5a43b7704b6ff2777c31195ed1  MCP-Harbor-Desktop-1.2.0-windows-x64-setup.exe
+3 skipped
+8 passed (24.4s)
+
+check (ubuntu-24.04-arm) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340533
+Ubuntu
+24.04.5
+go version go1.27.5 linux/arm64
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on linux
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> linux/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 88.5% of statements
+libgtk-4-1:arm64 4.14.5+ds-0ubuntu0.10
+libwebkitgtk-6.0-4:arm64 2.52.6-0ubuntu0.24.04.2
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified linux arm64
+c5dc2b0a53ba18259d8a5172df2064140fd72d3b07ddbc7afd6b0c46ed284b18  MCP-Harbor-Desktop-1.2.0-linux-arm64.deb
+0dcef7bdcdb5577c2bb187cd664ee060f67bf44a9b559654ddb41e36a6a237cf  MCP-Harbor-Desktop-1.2.0-linux-arm64.tar.gz
+
+check (windows-11-arm) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340538
+Microsoft Windows 11
+go version go1.27.5 windows/arm64
+Microsoft Windows 11 Enterprise
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on windows
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> windows/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 89.0% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified win32 arm64
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+Portable archive verified
+All six uninstall checks passed after 12 ms
+Per-user 1.2.0 to 1.2.0, Start menu, registry, protocol and uninstall verified
+8545994db184f6bebd75ff53ef2eadaca0c0dcc797b42d6555b4c1b9610ed3c0  MCP-Harbor-Desktop-1.2.0-windows-arm64-portable.zip
+d220e46ff114d50a13900da372bc404fbbd03d4c2e328fd1213c49ab2cf99535  MCP-Harbor-Desktop-1.2.0-windows-arm64-setup.exe
+
+check (ubuntu-24.04) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340638
+Ubuntu
+24.04.5
+go version go1.27.5 linux/amd64
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on linux
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> linux/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 88.5% of statements
+runtimes_test.go:101: Connected to bundled Toolbox and called text_stats 2026-07-28
+libgtk-4-1:amd64 4.14.5+ds-0ubuntu0.10
+libwebkitgtk-6.0-4:amd64 2.52.6-0ubuntu0.24.04.2
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified linux x64
+43a9840cc1fcd3409d6bd346500bc8df79a8987368628562e4bc5783ff40443d  MCP-Harbor-Desktop-1.2.0-linux-x64.deb
+ee6d5cb5200f2943a11e544354386e63a9dd27db57fd37f114bf5c2ddf2f5538  MCP-Harbor-Desktop-1.2.0-linux-x64.tar.gz
+3 skipped
+8 passed (18.6s)
+
+check (macos-15) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340648
+go version go1.27.5 darwin/arm64
+ProductVersion:  15.8.3
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on darwin
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> darwin/arm64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 88.4% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified darwin arm64
+f00a1449a75b853cccf916bdb3627db2efa30a0c9d10f3d1e6d738960cab07c9  MCP-Harbor-Desktop-1.2.0-macos-arm64.dmg
+3 skipped
+8 passed (23.8s)
+
+check (macos-15-intel) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53185957894/job/164700340738
+go version go1.27.5 darwin/amd64
+ProductVersion:  15.8.3
+library_test.go:119: upgrade, verified rollback, export, fresh catalog, reapproval and uninstall passed
+runtimes_test.go:133: Connected to bundled Toolbox and called text_stats 2026-07-28
+safety_test.go:225: Native credential round trip and --launch binding verified on darwin
+transfer_test.go:55: Windows export 6d254b632c924706335d3163de3a28a39ac1a3bf31db0db5927a8bae8cdf1d27 -> darwin/amd64, explicit review, wishlist, 2026-07-28 tools/call passed
+coverage: 88.4% of statements
+MCP 2026-07-28 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+MCP 2025-11-25 tools/list 4 tools/call, resources/read, prompts/get verified, graceful exit
+Startup 1 alive true catalog true events 1
+Startup 2 alive true catalog true events 2
+Native library ready, single-instance handoff and encrypted reopen verified darwin x64
+1d9f32e6cfb4f8ed405e20a665f1912417468f0feae8a8af60033d9a1ecb58e3  MCP-Harbor-Desktop-1.2.0-macos-x64.dmg
+
+reliability | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53186070064/job/164700501501
+ok   harbor.local/desktop/internal/harbor 3.218s coverage: 87.8% of statements
+total:        (statements)  87.8%
+"test": "TestAssistantConfirmationLanguage",
+"passed": 100
+"test": "TestCompensatingRestore",
+"passed": 100
+"test": "TestConfigRoundTrip",
+"passed": 100
+"test": "TestConflictsAndDrift",
+"passed": 100
+"test": "TestLifecycleAndRollback",
+"passed": 100
+"test": "TestProfilesAndMigration",
+"passed": 100
+"test": "TestSnapshotReviewRevision",
+"passed": 100
+700 workflow repetitions passed
+ok   harbor.local/desktop/internal/harbor 21.932s
+
+audit | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53186070064/job/164700501770
+found 0 vulnerabilities
+{"refs":7,"commits":38,"textBlobs":361,"textBytes":2585485,"binaryBlobs":62,"releaseRecords":44,"findings":0}
+No known vulnerabilities found
+all modules verified
+No vulnerabilities found.
+
+interop (ubuntu-24.04) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53186070064/job/164700501781
+found 0 vulnerabilities
+interop_test.go:380: linux/amd64 client=cursor transport=stdio listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:380: linux/amd64 client=cursor transport=http listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:380: linux/amd64 client=cursor transport=sse listed=true methods=initialize,notifications/initialized,prompts/list,resources/list,tools/list
+interop_test.go:398: exact restoration verified
+--- PASS: TestRealClient (1.15s)
+ok   harbor.local/desktop/internal/harbor 1.162s
+
+interop (windows-2025) | success
+https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53186070064/job/164700501836
+found 0 vulnerabilities
+interop_test.go:380: windows/amd64 client=vscode-local transport=stdio listed=true methods=none
+interop_test.go:380: windows/amd64 client=vscode-local transport=http listed=true methods=none
+interop_test.go:380: windows/amd64 client=vscode-local transport=sse listed=true methods=none
+interop_test.go:401: client made its own changes, restore safely blocked
+interop_test.go:445: selective removal and exact post-client restoration verified
+--- PASS: TestRealClient (0.43s)
+ok   harbor.local/desktop/internal/harbor 0.456s
+interop_test.go:285: application log signal: mcp
+interop_test.go:285: application log signal: logged out
+interop_test.go:285: application log signal: login
+interop_test.go:285: application log signal: config
+interop_test.go:352: Signed-out app started and retained local entry. Authenticated handshake and discovery NOT VERIFIED.
+interop_test.go:380: windows/amd64 client=desktop transport=stdio listed=false methods=none
+interop_test.go:401: client made its own changes, restore safely blocked
+interop_test.go:445: selective removal and exact post-client restoration verified
+--- PASS: TestSignedOutDesktop (40.29s)
+ok   harbor.local/desktop/internal/harbor 40.307s

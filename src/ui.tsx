@@ -212,6 +212,7 @@ export function SearchBox({
   onChange: (v: string) => void
   placeholder: string
 }) {
+  const { t } = useApp()
   return (
     <div className="searchbox">
       <Search />
@@ -222,7 +223,7 @@ export function SearchBox({
         onChange={(e) => onChange(e.target.value)}
       />
       {value && (
-        <button type="button" onClick={() => onChange('')}>
+        <button type="button" aria-label={t('清除搜索', 'Clear search')} onClick={() => onChange('')}>
           <X size={14} />
         </button>
       )}

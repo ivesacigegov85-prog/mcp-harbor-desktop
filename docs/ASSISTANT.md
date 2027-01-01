@@ -21,6 +21,13 @@
 
 助手不会自动把请求当作终端命令。未找到唯一目标时需要选择。自然语言调用限于内置时间、文本统计、JSON 格式化和 URL 编码。第三方工具仍在调试工作台选择，审核参数后调用。助手中的“回滚”恢复曾经验证成功的启动配置，客户端文件请在“备份与恢复”中处理。
 
+### 指令范围
+
+- “打开离线目录”只查当前方案的缓存。“有哪些无需安装的工具”打开内置服务。
+- “把 Harbor Toolbox 同步到 VS Code”默认选中 VS Code 的 Copilot 适配器。仅在明确说“VS Code 本地”时选择旧版适配器。应用前仍会显示差异。
+- “诊断 World Clock”匹配到此服务时只检查它。请查看建议中列出的服务。没有匹配项时，诊断入口会显示整个方案。
+- 否定、条件、多个动作和删除指令会触发额外保护。表达复杂时请拆成多句。文本统计等指令把冒号之后的内容视为数据。助手不能保证识别所有歧义，请核对每次确认。
+
 ### 可选模型
 
 - **离线指令** 使用内置中英文匹配规则，适合上表中的任务。无需下载模型。联网查询、连接远程服务等操作仍需要网络。
@@ -44,6 +51,10 @@ Open the sparkles button or press **Ctrl I** / **⌘ I**. The assistant starts i
 | Sync Harbor Toolbox to Codex and Cursor | Review the selections and diff before applying with backups |
 | Why won’t my server start? | Inspect known errors or run MCP Doctor |
 | Check updates / Show wishlist / Export profile / Undo client changes | Ask for one at a time. Verify the target before continuing |
+
+Use “Show cached tools” to browse the current profile offline, or “Show built-in tools” to see bundled services. “Sync Harbor Toolbox to VS Code” selects the Copilot adapter. Say “VS Code Local” for the legacy format. Doctor scopes its checks to matched servers. If there is no match, review the full profile shown before starting diagnostics.
+
+The planner checks for negation, conditional requests, conflicting actions and removals. Give it one task at a time. Text after the delimiter in a text utility request is literal payload. Review the selected action, target and scope even when the wording seems unambiguous.
 
 The assistant can propose four built-in calls for time, text statistics, JSON formatting and URL encoding. Use Playground for third-party tools. Natural language is never interpreted as shell code. Server rollback and client-file recovery are separate workflows.
 

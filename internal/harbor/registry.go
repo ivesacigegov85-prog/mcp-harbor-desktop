@@ -196,7 +196,15 @@ func (h *Hub) Search(ctx context.Context, source, q, cursor string, ranked bool)
 	if !ok || !clean(q, 200) || len(cursor) > 2048 {
 		return Page{}, fail("invalid")
 	}
-	key := "cache:" + digest(encode([]any{source, q, cursor, ranked}))
+	h.mu.Lock()
+	if h.d.includesProtected(q, cursor) {
+		h.mu.Unlock()
+		return Page{}, fail("sensitive")
+	}
+	profile, epoch := h.d.Active, h.cacheEpoch
+	h.mu.Unlock()
+	prefix := catalogPrefix(profile)
+	key := prefix + digest(encode([]any{source, q, cursor, ranked}))
 	var page Page
 	var err error
 	if ranked {
@@ -204,8 +212,15 @@ func (h *Hub) Search(ctx context.Context, source, q, cursor string, ranked bool)
 	} else {
 		page, err = r.Search(ctx, q, cursor)
 	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if profile != h.d.Active || epoch != h.cacheEpoch {
+		return Page{}, fail("drift")
+	}
 	if err != nil {
-		if h.v.read(key, &page) == nil {
+		var saved catalogPage
+		if h.v.read(key, &saved) == nil && saved.Registry == source {
+			page = saved.Page
 			for i := range page.Items {
 				scrubListing(&page.Items[i])
 			}
@@ -217,7 +232,6 @@ func (h *Hub) Search(ctx context.Context, source, q, cursor string, ranked bool)
 	for i := range page.Items {
 		scrubListing(&page.Items[i])
 	}
-	_ = h.v.save(key, page)
-	_, _ = h.v.db.Exec(`DELETE FROM records WHERE k IN (SELECT k FROM records WHERE k LIKE 'cache:%' ORDER BY rowid DESC LIMIT -1 OFFSET 25)`)
+	h.v.cachePage(prefix, key, catalogPage{Page: page, Registry: source})
 	return page, nil
 }

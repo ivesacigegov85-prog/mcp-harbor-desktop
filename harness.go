@@ -14,6 +14,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -27,29 +28,35 @@ func main() {
 		}
 		return
 	}
-	dir, e := os.MkdirTemp("", "harbor-e2e-")
-	if e != nil {
-		panic(e)
+	// Each Playwright test gets a fresh browser context. Keep its private
+	// catalog across reloads and retire it before the next context starts.
+	// This test host is intentionally single-worker.
+	var mu sync.RWMutex
+	var hub *harbor.Hub
+	var dir, token, session string
+	closeHome := func() {
+		if hub != nil {
+			hub.Close()
+			hub = nil
+			_ = os.RemoveAll(dir)
+		}
 	}
-	defer os.RemoveAll(dir)
-	hub, e := harbor.Isolated(dir)
-	if e != nil {
-		panic(e)
-	}
-	defer hub.Close()
-	token := rand.Text()
+	defer closeHome()
 	addr := "127.0.0.1:39194"
 	assets, _ := fs.Sub(web, "build/renderer-test")
 	server := http.FileServerFS(assets)
 	index, _ := fs.ReadFile(assets, "index.html")
-	index = bytes.Replace(index, []byte("<head>"), []byte(`<head><meta name="harbor-harness" content="`+token+`">`), 1)
+
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != addr {
 			http.Error(w, "Host", 403)
 			return
 		}
+		cookie, _ := r.Cookie("harbor-test-home")
 		if r.URL.Path == "/__testRPC" {
-			if r.Header.Get("X-Harbor-Test") != token || r.Method != "POST" || r.Header.Get("Origin") != "http://"+addr {
+			mu.RLock()
+			defer mu.RUnlock()
+			if hub == nil || cookie == nil || cookie.Value != session || r.Header.Get("X-Harbor-Test") != token || r.Method != "POST" || r.Header.Get("Origin") != "http://"+addr {
 				http.Error(w, "Forbidden", 403)
 				return
 			}
@@ -66,9 +73,33 @@ func main() {
 			return
 		}
 		if r.URL.Path == "/" {
+			// A readiness probe is not a new browser context. In particular,
+			// probing a busy port must never replace the active test's home.
+			if r.Header.Get("Sec-Fetch-Dest") != "document" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if cookie == nil || cookie.Value != session || hub == nil {
+				closeHome()
+				fresh, err := os.MkdirTemp("", "harbor-e2e-")
+				if err != nil {
+					http.Error(w, "Temporary directory", 500)
+					return
+				}
+				next, err := harbor.Isolated(fresh)
+				if err != nil {
+					_ = os.RemoveAll(fresh)
+					http.Error(w, "Isolated catalog", 500)
+					return
+				}
+				hub, dir, token, session = next, fresh, rand.Text(), rand.Text()
+				http.SetCookie(w, &http.Cookie{Name: "harbor-test-home", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
-			w.Write(index)
+			w.Write(bytes.Replace(index, []byte("<head>"), []byte(`<head><meta name="harbor-harness" content="`+token+`">`), 1))
 			return
 		}
 		server.ServeHTTP(w, r)

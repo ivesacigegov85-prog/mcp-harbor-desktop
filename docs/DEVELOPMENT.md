@@ -41,6 +41,14 @@ The UI samples directly owned processes every two seconds while visible. Missing
 
 For the [current protocol](https://modelcontextprotocol.io/specification/2026-07-28/changelog), use SDK negotiation and discovery. For legacy services use session initialization and ping. Do not send a tool call as a connectivity test. Redirects are disabled on public metadata and authenticated MCP requests. Reject cross-origin authenticated traffic even for legacy SSE subrequests.
 
+## Navigation, cache and approvals
+
+- `internal/harbor/catalog.go` stores encrypted pages under a profile-specific key. A successful read of public metadata replaces the previous page position. The limits are 25 pages per profile, 64 overall and 1,000 deduplicated cards per view. Local filtering runs in `src/Offline.tsx`. Clearing increments an epoch so late requests cannot repopulate the cache. Search terms and catalog pages do not travel in migrations.
+- `toolIndex` copies up to 4,096 tool names from the active sessions. It performs no discovery calls. Tool selection uses both the server ID and tool name. Playground still requires confirmation before dispatch.
+- `reviewRevision` tracks server set changes separately from general database updates. Theme changes do not invalidate a diagnosis. A snapshot preview must still match the reviewed server set and active profile. Doctor receives a list of servers explicitly approved for a new launch.
+- `src/Batch.tsx` processes reviewed operations in order. Cancellation skips work that has not started. Retrying rebuilds the selection from current server IDs and goes through review again.
+- `harness.go` uses one test worker with a fresh temporary catalog for each browser context. A reload keeps the same profile. HTTP readiness checks do not reset a running test. Use a Chromium browser that sends Fetch Metadata for document navigation.
+
 ## Local data and development
 
 `os.UserConfigDir()/MCP Harbor Desktop` is the data root. It contains `harbor.db`, managed `packages/<id>/<slot>` and `work/<id>`. The package directory is managed. The work directory can contain user-created files and is left intact on service removal. Do not copy this directory between accounts as a migration mechanism. The vault master key has the product name and a path-scoped key identifier in the OS vault.

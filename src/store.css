@@ -1,3 +1,75 @@
+.offline-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr));
+  gap: 14px;
+}
+.offline-shelf .card {
+  padding: 17px;
+  margin: 0;
+  min-width: 0;
+}
+.offline-tools,
+.offline-shelf > .center,
+.offline-shelf > .empty {
+  grid-column: 1/-1;
+}
+.offline-tools .toolbar + .toolbar {
+  margin-top: 15px;
+}
+.offline-tools .searchbox {
+  flex: 1;
+  max-width: none;
+}
+.offline-tools h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.25px;
+}
+.local-listing {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.local-listing h3 {
+  min-width: 0;
+}
+.local-listing > div:first-child > svg {
+  color: var(--blue);
+  flex: none;
+}
+.local-listing .positive {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.local-listing p {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--muted);
+  flex: 1;
+}
+.local-listing .toolbar {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+.local-listing .tag {
+  white-space: normal;
+  max-width: 45%;
+}
+.local-listing .btn:not(.icon) {
+  font-size: 12px;
+  min-height: 32px;
+  color: var(--blue);
+}
+.metadata-warning {
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .first-tip {
   display: flex;
   align-items: center;

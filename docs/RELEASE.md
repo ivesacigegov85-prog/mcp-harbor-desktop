@@ -1,6 +1,6 @@
 # Release engineering
 
-## Preflight for 1.1
+## Preflight for 1.2
 
 Run `pnpm audit:history` in a full checkout of all branches, then `pnpm audit`, `go mod verify` and `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` on a host with native headers. The read-only hosted audit scans the core Go package. The history check reports pattern matches without printing raw values. Inspect the scope and residual risks in [the review](SECURITY-REVIEW.md). A release archive is a separate deliverable.
 
@@ -38,7 +38,7 @@ Download only artifacts from successful jobs for the same source tree. Check eac
 
 ```sh
 pnpm release:assemble build/native-input
-pnpm release:verify release/1.1.0
+pnpm release:verify release/1.2.0
 ```
 
 The [assembly script](../scripts/release.mjs) requires every expected filename exactly once in its checksum manifest. It rejects links, missing files, malformed or duplicate lines, a dirty source tree and a pre-existing output directory. It produces a ZIP of tracked source, computes `SHA256SUMS.txt`, rechecks the copied files and verifies the complete set. Keep a reviewed copy of the manifest separately. A matching checksum is only as trustworthy as its source. The script does not fetch, sign, tag or publish.
@@ -46,6 +46,12 @@ The [assembly script](../scripts/release.mjs) requires every expected filename e
 ## Experimental cross-builds
 
 Run `pnpm cross` to produce x64 and ARM64 macOS app zips and Linux Debian packages in `release/`. Limit the targets with `pnpm cross linux-amd64 linux-arm64` or `pnpm cross darwin-arm64 darwin-amd64`. The script uses the [experimental Wails purego backend](https://wails.io/experimental/purego/) with CGO disabled, collects per-target dependency notices, then checks the archive contents, architecture and executable mode. These artifacts are marked `experimental`. Cross-compilation cannot verify desktop startup, system credential access, process controls, tray integration or removal on another operating system.
+
+## Repetition and publication checks
+
+The [read-only client verification workflow](../.github/workflows/clients.yml) runs seven independent workflows 100 times each on a disposable Linux machine. It requires every case to pass exactly 100 times, checks the core with the race detector and verifies all Go packages. The [native workflow](../.github/workflows/qualify.yml) uses the pinned 1.1.0 setup artifact and verifies its hash before an upgrade on Windows x64. The disposable test server issues a fresh temporary home per browser context.
+
+For a maintainer-approved release, pin the final source commit and the tested installers. Verify every checksum, create the release as a draft, compare the full asset list and sizes and only then publish. Test unauthenticated downloads and compare them to the local manifest. [GitHub CLI release creation](https://cli.github.com/manual/gh_release_create) and [draft publication](https://cli.github.com/manual/gh_release_edit) document those operations. Keep release writes separate from builds, tests and pull requests.
 
 ## Release review
 
