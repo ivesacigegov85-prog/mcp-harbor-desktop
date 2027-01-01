@@ -106,16 +106,16 @@ jobs:
         if: runner.os == 'Windows' && runner.arch == 'X64' && github.repository == 'ivesacigegov85-prog/mcp-harbor-desktop'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: f23fce80db0e872b34ecee4f9320f9e8cd2b3c34
+          ref: 3f4b83e52863dba6515124364167b5c8b02e95cf
           path: build/previous
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          sparse-checkout: /MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
+          sparse-checkout: /MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe
       - name: Verify per-user upgrade, registration and uninstall
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $older = 'build/previous/MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe'
+          $older = 'build/previous/MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe'
           if ($env:RUNNER_ARCH -eq 'X64' -and $env:GITHUB_REPOSITORY -eq 'ivesacigegov85-prog/mcp-harbor-desktop') {
             ./scripts/windows-upgrade.ps1 -Previous $older
           } else {

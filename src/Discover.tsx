@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Comparison, StoreCollections, StoreFilters, StorePins, formats, defaults } from './Store'
+import { Sparkles, GitCompareArrows } from 'lucide-react'
 import { templates } from './extensions'
 import {
+  ShieldCheck,
   Search,
   FolderOpen,
   AppWindow,
@@ -268,6 +271,29 @@ function Detail({
       }
     >
       <p>{item.description}</p>
+      {p && (
+        <div className="store-impact">
+          <ShieldCheck />
+          <div>
+            <b>
+              {pkg
+                ? t('本机运行', 'Runs on this computer')
+                : t('远程连接', 'Connects to an external host')}
+            </b>
+            <p>
+              {pkg
+                ? t(
+                    '程序将获得当前用户权限。确认安装前可以核对完整命令和目录。',
+                    'Runs with your account’s access. Review the command and directory before installing.',
+                  )
+                : t(
+                    '连接时会向所选地址发送已配置的请求头。',
+                    'Configured headers are sent to the selected endpoint when connecting.',
+                  )}
+            </p>
+          </div>
+        </div>
+      )}
       <dl className="facts">
         <div>
           <dt>{t('来源', 'Source')}</dt>
@@ -355,9 +381,24 @@ function Detail({
   )
 }
 export function Discover() {
-  const { t, view, refresh, notify, error, edit, navigate } = useApp()
+  const { t, view, refresh, notify, error, edit, navigate, ask, hint } = useApp()
+  const [filters, setFilters] = useState(defaults)
+  const [compare, setCompare] = useState<Listing[]>([])
+  const resetFilters = () => {
+    setFilters(defaults)
+    setFilter('all')
+  }
+  function toggleCompare(x: Listing) {
+    setCompare((rows) =>
+      rows.some((y) => x.name === y.name)
+        ? rows.filter((y) => x.name !== y.name)
+        : rows.length < 3
+          ? [...rows, x]
+          : rows,
+    )
+  }
   const [query, setQuery] = useState(''),
-    [tab, setTab] = useState<'browse' | 'popular' | 'local' | 'saved'>('browse')
+    [tab, setTab] = useState<'browse' | 'popular' | 'local' | 'saved'>(hint?.tab ?? 'browse')
   const [loading, setLoading] = useState(false),
     [result, setResult] = useState<Catalog>(),
     [selected, setSelected] = useState<Listing>()
@@ -393,9 +434,14 @@ export function Discover() {
     [source, setSource] = useState('official')
   useEffect(() => {
     void api<string[]>('sources').then(setSources).catch(error)
+    if (hint?.query) void search(hint.query)
   }, [])
   async function search(q: string, next = false, popular = false) {
     if (loading) return
+    if (!next) {
+      resetFilters()
+      setSelected(undefined)
+    }
     setTerm(q)
     setQuery(q)
     setLoading(true)
@@ -458,10 +504,34 @@ export function Discover() {
       error(e)
     }
   }
-  const filtered =
-    result?.items.filter(
-      (item) => filter === 'all' || category(item).some((row) => row[0] === filter),
-    ) || []
+  const filtered = (result?.items ?? []).filter((item) => {
+    if (filter !== 'all' && !category(item).some((row) => row[0] === filter)) return false
+    if (filters.kind && !formats(item).includes(filters.kind)) return false
+    const installed = view.servers.some((s) => s.origin === item.name)
+    if ((filters.library === 'installed' && !installed) || (filters.library === 'new' && installed))
+      return false
+    if (filters.library === 'saved' && !saved.some((s) => s.source === source && s.name === item.name))
+      return false
+    return true
+  })
+  if (filters.order === 'name') filtered.sort((a, b) => friendly(a).localeCompare(friendly(b)))
+  if (filters.order === 'local' || filters.order === 'remote') {
+    const priority = (x: Listing) =>
+      Number(options(x).some((p) => 'registryType' in p === (filters.order === 'local')))
+    filtered.sort((a, b) => priority(b) - priority(a))
+  }
+  function openDetail(x: Listing) {
+    if (!result) return
+    setDetailSource({
+      registry: source,
+      source:
+        result.source +
+        ' · ' +
+        (result.cached ? t('缓存', 'Cached') + ' · ' : '') +
+        stamp(result.fetched, true),
+    })
+    setSelected(x)
+  }
   return (
     <>
       <Heading
@@ -471,6 +541,10 @@ export function Discover() {
           'Search the public directory on demand or use built-in servers offline.',
         )}
       >
+        <Btn className="assistant-open" onClick={() => ask(query ? t('帮我找', 'Find ') + query : '')}>
+          <Sparkles />
+          {t('问助手', 'Ask Harbor')}
+        </Btn>
         <Btn onClick={() => edit()}>
           <Plus />
           {t('手动添加', 'Add manually')}
@@ -495,7 +569,8 @@ export function Discover() {
             if (loading) return
             setTab(v)
             setErr(undefined)
-            setFilter('all')
+            resetFilters()
+            setCompare([])
             setResult(undefined)
             if (v === 'popular') void search('', false, true)
           }}
@@ -504,6 +579,8 @@ export function Discover() {
           <select
             value={source}
             onChange={(e) => {
+              setCompare([])
+              resetFilters()
               setSource(e.target.value)
               setResult(undefined)
             }}
@@ -567,6 +644,18 @@ export function Discover() {
             </Btn>
           </form>
           <div className="suggestions">
+            {result && (
+              <button
+                onClick={() => {
+                  setResult(undefined)
+                  setQuery('')
+                  setCompare([])
+                  resetFilters()
+                }}
+              >
+                {t('返回精选', 'Back to picks')}
+              </button>
+            )}
             <span>{t('快速搜索', 'Try')}</span>
             {['filesystem', 'playwright', 'context7', 'github', 'postgres'].map((x) => (
               <button key={x} onClick={() => search(x)}>
@@ -576,6 +665,16 @@ export function Discover() {
             <button onClick={() => search('')}>{t('全部', 'Browse all')} →</button>
           </div>
         </section>
+      )}
+      {tab === 'browse' && source === 'official' && !result && !loading && (
+        <>
+          <StorePins busy={loading} search={(q) => search(q)} />
+          <StoreCollections search={(q) => search(q)} />
+          <div className="store-cap">
+            <h2>{t('精选快捷入口', 'Quick picks')}</h2>
+            <small>{t('打开时从官方目录核对', 'Verified against the Registry on open')}</small>
+          </div>
+        </>
       )}
       {tab === 'popular' && (
         <Info>
@@ -665,6 +764,10 @@ export function Discover() {
       {result && tab !== 'local' && tab !== 'saved' ? (
         <>
           <div className="toolbar result-meta">
+            {tab === 'browse' && source === 'official' && (
+              <StorePins term={term.trim()} busy={loading} search={(q) => search(q)} />
+            )}
+
             <button className="link" onClick={() => openLink(result.link)}>
               {result.source}
               <ExternalLink />
@@ -681,6 +784,20 @@ export function Discover() {
               </button>
             ))}
           </div>
+          <StoreFilters
+            value={filters}
+            set={setFilters}
+            count={filtered.length}
+            total={result.items.length}
+            reset={resetFilters}
+          />
+          <Comparison
+            items={compare}
+            source={result.source}
+            clear={() => setCompare([])}
+            remove={toggleCompare}
+            detail={openDetail}
+          />
           <div className="catalog">
             {filtered.map((x) => {
               const cats = category(x)
@@ -693,20 +810,7 @@ export function Discover() {
                 )[cats[0]?.[0]] || Package
               return (
                 <article className="registry-item" key={x.name}>
-                  <button
-                    className="card listing"
-                    onClick={() => {
-                      setDetailSource({
-                        registry: source,
-                        source:
-                          result.source +
-                          ' · ' +
-                          (result.cached ? t('缓存', 'Cached') + ' · ' : '') +
-                          stamp(result.fetched, true),
-                      })
-                      setSelected(x)
-                    }}
-                  >
+                  <button className="card listing" onClick={() => openDetail(x)}>
                     <div className="flex gap-3 items-center">
                       <span className="tile blue">
                         <Icon />
@@ -744,6 +848,18 @@ export function Discover() {
                     </div>
                   </button>
                   <SaveListing source={source} name={x.name} />
+                  <button
+                    className="compare-add"
+                    aria-pressed={compare.some((i) => i.name === x.name)}
+                    aria-label={t('对比', 'Compare') + ' ' + x.name}
+                    disabled={compare.length >= 3 && !compare.some((i) => i.name === x.name)}
+                    onClick={() => toggleCompare(x)}
+                  >
+                    {compare.some((i) => i.name === x.name) ? <Check /> : <GitCompareArrows />}
+                    {compare.some((i) => i.name === x.name)
+                      ? t('已选对比', 'Selected')
+                      : t('加入对比', 'Compare')}
+                  </button>
                 </article>
               )
             })}

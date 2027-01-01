@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 · 2027-01-02
+
+- Ask Harbor in English or Chinese with Ctrl I or ⌘ I. Start offline. Review suggested actions, run a confirmed local utility or opt in to one model request.
+- Find tools by task and runtime, compare up to three directory entries, and save frequent searches per profile.
+- Keep model keys encrypted, prevent approval by model output, block sensitive metadata echoes and omit publisher-supplied header and variable defaults.
+- Preserve both language and theme when preferences are changed in quick succession. Test the result after reopening the renderer.
+- Verify the previous Windows 1.0.0 installation and catalog. Add a history and dependency review to the signed-out client workflow.
+- Read the [release notes](docs/RELEASE-1.1.0.md), [security review](docs/SECURITY-REVIEW.md) and [test matrix](docs/TESTING.md) before installing. Live model inference, publisher signing and Apple notarization remain unverified or pending.
+
 ## 1.0.0 · 2027-01-01
 
 Private distribution for evaluation. See the [verification matrix](docs/TESTING.md) and [installation notes](docs/INSTALL.md). No public release, trusted publisher signature or Apple notarization is implied.

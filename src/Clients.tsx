@@ -37,11 +37,11 @@ const marks: Record<string, string> = {
   'vscode-local': 'VS',
 }
 export function Clients() {
-  const { t, view, focus, confirm, notify, refresh, navigate, error } = useApp()
+  const { t, view, focus, hint, confirm, notify, refresh, navigate, error } = useApp()
   const [clients, setClients] = useState<Client[]>([]),
     [backups, setBackups] = useState<Backup[]>()
   const [selected, setSelected] = useState<string[]>(focus ? [focus] : view.servers.map((s) => s.id)),
-    [chosen, setChosen] = useState<string[]>([])
+    [chosen, setChosen] = useState<string[]>(hint?.clients ?? [])
   const [plan, setPlan] = useState<Plan>(),
     [pending, setPending] = useState(false),
     [err, setErr] = useState<unknown>()
@@ -49,6 +49,7 @@ export function Clients() {
   const history = () => api<Backup[]>('backups').then(setBackups).catch(error)
   useEffect(() => {
     void load()
+    if (hint?.task === 'backups') void history()
   }, [])
   const toggle = (a: string[], id: string) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id])
   async function sync() {

@@ -1,19 +1,19 @@
-# MCP Harbor Desktop 1.0.0
+# MCP Harbor Desktop 1.1.0
 
-[All downloads · 下载目录](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1-builds) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/SHA256SUMS.txt) · [Source archive · 源码](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-source.zip?raw=1) · [Test matrix · 实测范围](TESTING.md)
+[All downloads · 下载目录](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds) · [SHA-256](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/SHA256SUMS.txt) · [Source archive · 源码](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-source.zip?raw=1) · [Test matrix · 实测范围](TESTING.md)
 
-Use the build for your operating system and processor. Repository access is required for these private files. If GitHub opens a file page, choose **Download raw file**. The application itself works offline with its bundled servers and does not require a Harbor account.
+Use the build for your operating system and processor. If GitHub opens a file page, choose **Download raw file**. The application itself works offline with its bundled servers and does not require a Harbor account.
 
-根据操作系统和处理器选择一个安装包。当前文件位于私有仓库，有权限的用户可点击链接，必要时在文件页面选择 **Download raw file**。下载后可离线使用内置工具，应用本身免登录。
+根据操作系统和处理器选择一个安装包。点击链接后，如需手动下载，请在文件页面选择 **Download raw file**。下载后可离线使用内置工具，应用本身免登录。
 
 | System / 平台 | Architecture / 架构 | Recommended / 推荐 | Alternate / 备选 |
 | --- | --- | --- | --- |
-| Windows | x64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-windows-x64-portable.zip?raw=1) |
-| Windows | ARM64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-windows-arm64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-windows-arm64-portable.zip?raw=1) |
-| macOS | Apple silicon | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-macos-arm64.dmg?raw=1) | — |
-| macOS | Intel | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-macos-x64.dmg?raw=1) | — |
-| Linux | x64 / amd64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-linux-x64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-linux-x64.tar.gz?raw=1) |
-| Linux | ARM64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-linux-arm64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1-builds/MCP-Harbor-Desktop-1.0.0-linux-arm64.tar.gz?raw=1) |
+| Windows | x64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-x64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-x64-portable.zip?raw=1) |
+| Windows | ARM64 | [Setup EXE](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-arm64-setup.exe?raw=1) | [Portable ZIP](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-windows-arm64-portable.zip?raw=1) |
+| macOS | Apple silicon | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-macos-arm64.dmg?raw=1) | — |
+| macOS | Intel | [DMG](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-macos-x64.dmg?raw=1) | — |
+| Linux | x64 / amd64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-x64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-x64.tar.gz?raw=1) |
+| Linux | ARM64 | [DEB](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-arm64.deb?raw=1) | [tar.gz](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/v1.1-builds/MCP-Harbor-Desktop-1.1.0-linux-arm64.tar.gz?raw=1) |
 
 ## Verify the download · 校验文件
 
@@ -22,14 +22,14 @@ Compare the full value with the line for the same filename in `SHA256SUMS.txt`. 
 对照清单中同名文件的完整 SHA-256。下列命令只读取文件。若校验不一致，请停止安装。校验和不能证明发行者身份。请遵守设备的安全策略，不要关闭系统保护。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\MCP-Harbor-Desktop-1.1.0-windows-x64-setup.exe
 ```
 
 ```sh
 # macOS
-shasum -a 256 MCP-Harbor-Desktop-1.0.0-macos-arm64.dmg
+shasum -a 256 MCP-Harbor-Desktop-1.1.0-macos-arm64.dmg
 # Linux
-sha256sum MCP-Harbor-Desktop-1.0.0-linux-x64.deb
+sha256sum MCP-Harbor-Desktop-1.1.0-linux-x64.deb
 ```
 
 ## Windows

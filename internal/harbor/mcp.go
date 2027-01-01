@@ -1,7 +1,6 @@
 package harbor
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -39,13 +38,14 @@ type Inspection struct {
 	Checked   int64        `json:"checked"`
 }
 type session struct {
-	peer    *mcp.ClientSession
-	cmd     *exec.Cmd
-	proc    *process.Process
-	started int64
-	cancel  context.CancelFunc
-	done    <-chan struct{}
-	info    Inspection
+	protected []string
+	peer      *mcp.ClientSession
+	cmd       *exec.Cmd
+	proc      *process.Process
+	started   int64
+	cancel    context.CancelFunc
+	done      <-chan struct{}
+	info      Inspection
 }
 type scopedTransport struct {
 	origin    *url.URL
@@ -112,7 +112,7 @@ func connect(ctx context.Context, s Server, dir string) (*session, error) {
 		return nil, fail("missing")
 	}
 	procCtx, cancel := context.WithCancel(context.Background())
-	live := &session{started: now(), cancel: cancel, done: procCtx.Done()}
+	live := &session{protected: protectedValues(s.Vars), started: now(), cancel: cancel, done: procCtx.Done()}
 	var transport mcp.Transport
 	var opts *mcp.ClientSessionOptions
 	if s.Legacy || s.Transport == "sse" {
@@ -253,7 +253,11 @@ func (s *session) inspect(ctx context.Context, recheck bool) (Inspection, error)
 			info.Prompts = append(info.Prompts, Capability{Name: p.Name, Description: p.Description, Schema: map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}})
 		}
 	}
-	if len(encode(info)) > MaxFile {
+	wire := encode(info)
+	if err := checkMetadata(wire, s.protected); err != nil {
+		return Inspection{}, err
+	}
+	if len(wire) > MaxFile {
 		return info, fail("limit")
 	}
 	info.Checked = now()
@@ -349,11 +353,9 @@ func (s *session) call(ctx context.Context, info Inspection, c Call, vars []Vari
 	if e != nil || len(raw) > MaxFile {
 		return result, fail("limit")
 	}
-	for _, v := range vars {
-		if v.Value != "" {
-			b := encode(v.Value)
-			raw = bytes.ReplaceAll(raw, b[1:len(b)-1], []byte("[redacted]"))
-		}
+	raw, e = redactResult(raw, vars)
+	if e != nil {
+		return result, e
 	}
 	result.Body = string(raw)
 	result.MS = time.Since(started).Milliseconds()

@@ -14,13 +14,19 @@
 
 Build a personal library of AI tools. Browse the official MCP Registry, save a server to a wishlist, install a version you choose, connect it to several clients and take your profile to another computer. Harbor runs locally, requires no Harbor account and is free under the [MIT license](LICENSE).
 
-**1.0.0 · [Download for Windows, macOS or Linux](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1-builds)** · [Installation and SHA-256](docs/INSTALL.md) · [What we verified](docs/TESTING.md)
+**1.1.0 · [Download for Windows, macOS or Linux](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/v1.1-builds)** · [Installation and SHA-256](docs/INSTALL.md) · [What we verified](docs/TESTING.md)
 
 The packages are in the repository’s separate builds branch. Windows builds are unsigned. macOS apps are ad hoc signed and unnotarized. This independent project has no affiliation with the similarly named [MCP Harbor directory](https://mcpharbor.app/).
 
 ![The running desktop interface with three bundled servers, two live processes and recent activity](docs/media/overview.png)
 
 The screenshot uses an isolated profile with the three bundled servers. The readings and events come from the running application. A fresh profile starts with only Harbor Toolbox, stopped.
+
+## Ask Harbor
+
+Press **Ctrl I** or **⌘ I**. Try “Count words: Hello Harbor” to run a real local tool, or “Find a tool to read PDFs” to preview a Registry search. Check the proposed target before proceeding. Start with offline commands, or opt in to Ollama or OpenAI for a single message. Read the [assistant guide](docs/ASSISTANT.md) and [security review](docs/SECURITY-REVIEW.md) first. Live model inference is unverified.
+
+![English assistant in a 760-pixel dark window](docs/media/assistant-dark.png)
 
 ## Install
 
@@ -54,6 +60,8 @@ The sequence uses real UI captures and an isolated backend. It skips waiting bet
 <details>
 <summary>Discovery, compact layout, dark mode and MCP Doctor</summary>
 
+![Compare Registry versions and runtime requirements](docs/media/compare.png)
+
 ![Browse servers, save a listing or use the offline collection](docs/media/discover.png)
 ![Dark mode at 760 pixels](docs/media/discover-compact.png)
 
@@ -66,6 +74,8 @@ The sequence uses real UI captures and an isolated backend. It skips waiting bet
 
 | Workflow | Behavior |
 | --- | --- |
+| Assistant | Use bilingual commands, review local tool calls, preselect clients or start migration. Optional model replies can only suggest supported actions. |
+| Store | Browse by task, filter loaded results by runtime and library status, save searches and compare up to three real listings. |
 | My Servers | Add commands or URLs, group, tag, favorite and batch-control servers. View current health, uptime, errors, latency and available direct-process CPU and memory. |
 | Discover | Search the [official Registry](https://modelcontextprotocol.io/registry/about), filter by category, inspect repository, source, package and platform metadata. Popular ranks a disclosed sample by observed GitHub stars. Missing data stays unknown. |
 | Install and update | Preview version-pinned npm or PyPI installs, or a tagged Docker pull. Check prerequisites, inspect the exact argument list and approve. User commands can also invoke npx, Python, uv and uvx. |
@@ -117,7 +127,7 @@ Use protected fields for sensitive values. A third-party command has your accoun
 
 **How do I recover from an update?** A failed managed install keeps the previous catalog entry. If the new version starts incorrectly, use the server menu’s rollback option after a successful earlier check. Restore a client file separately. A snapshot does not contain package binaries.
 
-**Which shortcuts work?** Ctrl J opens downloads, Ctrl K searches, Ctrl N adds a server, Ctrl 1–8 navigates, Ctrl comma opens settings and Esc closes dialogs. Use Command on macOS.
+**Which shortcuts work?** Ctrl I opens the assistant, Ctrl J opens downloads, Ctrl K searches, Ctrl N adds a server, Ctrl 1–8 navigates, Ctrl comma opens settings and Esc closes dialogs. Use Command on macOS.
 
 ## Project
 

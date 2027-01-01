@@ -12,6 +12,8 @@ import (
 // The UI can select registered actions and target identifiers. File paths,
 // shell commands for installation, and destinations come from the backend.
 type Request struct {
+	Model     string      `json:"model"`
+	Target    string      `json:"target"`
 	ID        string      `json:"id"`
 	IDs       []string    `json:"ids"`
 	Clients   []string    `json:"clients"`
@@ -53,6 +55,10 @@ func (h *Hub) Dispatch(ctx context.Context, action, raw string) (out Response) {
 }
 func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error) {
 	switch action {
+	case "assistant":
+		return h.Assist(ctx, r)
+	case "assistantKey":
+		return nil, h.assistantKey(r.ID, r.Input, r.Confirmed)
 	case "view":
 		return h.View()
 	case "opened":
@@ -105,6 +111,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return nil, h.Restore(r.ID, r.Confirmed)
 	case "runtimes":
 		return Runtimes(ctx), nil
+	case "saveSearch", "forgetSearch":
+		return nil, h.savedSearch(r.ID, r.Input, action == "saveSearch")
 	case "bookmark", "unbookmark":
 		return nil, h.Bookmark(r.ID, r.Source, r.Name, action == "bookmark")
 	case "sources":

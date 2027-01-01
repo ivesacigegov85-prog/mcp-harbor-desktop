@@ -206,10 +206,16 @@ func (h *Hub) Search(ctx context.Context, source, q, cursor string, ranked bool)
 	}
 	if err != nil {
 		if h.v.read(key, &page) == nil {
+			for i := range page.Items {
+				scrubListing(&page.Items[i])
+			}
 			page.Cached = true
 			return page, nil
 		}
 		return Page{}, err
+	}
+	for i := range page.Items {
+		scrubListing(&page.Items[i])
 	}
 	_ = h.v.save(key, page)
 	_, _ = h.v.db.Exec(`DELETE FROM records WHERE k IN (SELECT k FROM records WHERE k LIKE 'cache:%' ORDER BY rowid DESC LIMIT -1 OFFSET 25)`)

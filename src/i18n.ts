@@ -2,6 +2,38 @@ import type { Locale } from './api'
 import { translations } from './extensions'
 export type Translate = (zh: string, en: string) => string
 const issues: Record<string, [string, string]> = {
+  assistantInput: [
+    '请使用不含凭据的单行短句，最多 2048 字节。',
+    'Use a short single line without secrets, up to 2048 bytes.',
+  ],
+  assistantText: [
+    '请在冒号后输入原文，例如“统计字数：你好”。',
+    'Include the original text after a colon, e.g. “Count words: hello”.',
+  ],
+  assistantBuiltin: [
+    '请先在发现页面添加对应的内置工具。',
+    'Add a compatible built-in server in Discover first.',
+  ],
+  assistantZone: [
+    '请使用 IANA 时区名称，例如 Asia/Shanghai。',
+    'Use an IANA time zone such as Asia/Shanghai.',
+  ],
+  assistantKey: [
+    '请核对当前方案的 API 密钥与权限。',
+    'Check the API key and permissions for this profile.',
+  ],
+  assistantConnection: [
+    '模型连接失败。检查网络或本机 Ollama 服务，或改用离线指令。',
+    'Model unavailable. Check your network or local Ollama server, or use offline commands.',
+  ],
+  assistantModel: [
+    '请核对模型名称、可用性及结构化输出支持。',
+    'Check the model name, availability and structured output support.',
+  ],
+  assistantReply: [
+    '无法安全读取模型建议。请换一种说法或使用离线指令。',
+    'Invalid model suggestion. Try rephrasing or use offline commands.',
+  ],
   notChecked: [
     '诊断达到时间上限。请单独测试此服务。',
     'The diagnostic time limit was reached. Test this connection individually.',
