@@ -1,0 +1,10 @@
+# Ubuntu 24.04 restricts user namespaces by default. WebKitGTK's sandbox
+# needs one to construct the isolated web process. Match only the installed,
+# root-owned executable. Do not change the host user namespace policy.
+abi <abi/4.0>,
+include <tunables/global>
+
+/usr/bin/mcp-harbor flags=(unconfined) {
+  userns,
+  include if exists <local/mcp-harbor>
+}

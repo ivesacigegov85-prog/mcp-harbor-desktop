@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { setTimeout as delay } from 'node:timers/promises'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
@@ -76,20 +77,39 @@ else if (win) {
   try {
     assert.equal(checksum(exe), checksum('build/Harbor.exe'))
     assert(existsSync(uninstaller))
+    const conflict = spawnSync(
+      resolve('release', prefix + '-setup.exe'),
+      ['/S', '/ISOLATED', '/D=' + dest],
+      opts,
+    )
+    assert.equal(conflict.status, 4, 'Must refuse to replace an unregistered installation')
     await checkBinary(exe)
     if (process.env.HARBOR_NATIVE_SMOKE === '1') {
       const { checkDesktop } = await import('./native-smoke.mjs')
       await checkDesktop(exe)
     }
   } finally {
-    if (existsSync(uninstaller)) execute(uninstaller, ['/S', '_?=' + dest], opts)
+    if (existsSync(uninstaller)) {
+      // Use the normal NSIS handoff to a temporary copy. _?= would keep
+      // the executable locked while the installer is still running.
+      execute(uninstaller, ['/S'], opts)
+      for (let i = 0; i < 120 && existsSync(uninstaller); i++) await delay(125)
+      assert(!existsSync(uninstaller), 'The uninstaller did not remove itself')
+    }
   }
   for (const s of ['Harbor.exe', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'])
     assert(!existsSync(join(dest, s)))
   assert(existsSync(sentinel))
   rmSync(sentinel)
-  rmSync(uninstaller, { force: true })
-  rmdirSync(dest)
+  for (let i = 0; ; i++) {
+    try {
+      rmdirSync(dest)
+      break
+    } catch (e) {
+      if (i >= 30 || !['EPERM', 'EBUSY', 'ENOTEMPTY'].includes(e.code)) throw e
+      await delay(150)
+    }
+  }
   console.log(
     'Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.',
   )

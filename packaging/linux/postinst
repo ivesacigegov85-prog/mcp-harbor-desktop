@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+profile=/etc/apparmor.d/mcp-harbor
+if [ "$1" = configure ] && [ -f "$profile" ] && [ -f /etc/apparmor.d/abi/4.0 ] &&
+   command -v aa-enabled >/dev/null && aa-enabled --quiet &&
+   [ ! -e /etc/apparmor.d/disable/mcp-harbor ]; then
+    apparmor_parser -r "$profile"
+fi
+exit 0
