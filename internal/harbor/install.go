@@ -2,10 +2,9 @@ package harbor
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -15,12 +14,29 @@ import (
 	"github.com/Masterminds/semver/v3"
 )
 
+// npm accepts a single label or an array for operating system and CPU.
+type npmLabels []string
+
+func (v *npmLabels) UnmarshalJSON(raw []byte) error {
+	if len(raw) > 0 && raw[0] == '"' {
+		var label string
+		if err := json.Unmarshal(raw, &label); err != nil {
+			return err
+		}
+		*v = []string{label}
+		return nil
+	}
+	return json.Unmarshal(raw, (*[]string)(v))
+}
+
 type Requirements struct {
-	Source    string   `json:"source"`
-	Engine    string   `json:"engine"`
-	Platforms []string `json:"platforms"`
-	License   string   `json:"license"`
-	Latest    string   `json:"latest"`
+	Source        string   `json:"source"`
+	Engine        string   `json:"engine"`
+	Platforms     []string `json:"platforms"`
+	Architectures []string `json:"architectures"`
+	NpmEngine     string   `json:"npmEngine,omitempty"`
+	License       string   `json:"license"`
+	Latest        string   `json:"latest"`
 }
 type InstallPlan struct {
 	Token    string       `json:"token"`
@@ -50,10 +66,12 @@ func metadata(ctx context.Context, cli *http.Client, p Package, latest bool) (Re
 			Version string `json:"version"`
 			Engines struct {
 				Node string `json:"node"`
+				Npm  string `json:"npm"`
 			} `json:"engines"`
-			OS      []string `json:"os"`
-			License any      `json:"license"`
-			Bin     any      `json:"bin"`
+			OS      npmLabels `json:"os"`
+			CPU     npmLabels `json:"cpu"`
+			License any       `json:"license"`
+			Bin     any       `json:"bin"`
 		}
 		version := p.Version
 		if latest {
@@ -69,6 +87,8 @@ func metadata(ctx context.Context, cli *http.Client, p Package, latest bool) (Re
 		m.Latest = doc.Version
 		m.Engine = doc.Engines.Node
 		m.Platforms = doc.OS
+		m.Architectures = doc.CPU
+		m.NpmEngine = doc.Engines.Npm
 		m.License, _ = doc.License.(string)
 	case "pypi":
 		var doc struct {
@@ -142,8 +162,8 @@ func buildInstall(ctx context.Context, dir string, s Server, meta Requirements, 
 	switch p.Kind {
 	case "npm":
 		node := need("node")
-		need("npm")
-		if !fits(meta.Engine, node.Version) {
+		npm := need("npm")
+		if !fits(meta.Engine, node.Version) || !fits(meta.NpmEngine, npm.Version) {
 			plan.Issues = append(plan.Issues, "engine")
 		}
 		platform := runtime.GOOS
@@ -152,6 +172,9 @@ func buildInstall(ctx context.Context, dir string, s Server, meta Requirements, 
 		}
 		if !supportsOS(meta.Platforms, platform) {
 			plan.Issues = append(plan.Issues, "platform")
+		}
+		if len(meta.Architectures) > 0 && node.Available && (node.Arch == "" || !supportsOS(meta.Architectures, node.Arch)) {
+			plan.Issues = append(plan.Issues, "architecture")
 		}
 		add("npm", "install", "--prefix", root, "--registry=https://registry.npmjs.org/", "--ignore-scripts", "--no-audit", "--no-fund", "--omit=dev", "--engine-strict", "--save-exact", "--", p.Name+"@"+p.Version)
 	case "pypi":
@@ -192,6 +215,9 @@ func (h *Hub) Prepare(ctx context.Context, input Server) (InstallPlan, error) {
 	empty := InstallPlan{}
 	if input.Package == nil {
 		return empty, fail("package")
+	}
+	if input.ID == "" && len(d.active().Servers) >= 250 {
+		return empty, fail("limit")
 	}
 	if input.ID != "" {
 		old := d.active().server(input.ID)
@@ -284,8 +310,8 @@ func (h *Hub) Install(ctx context.Context, token string, approved bool) (Server,
 	if cfg.Package.Kind != "oci" {
 		// A collision must never remove a directory that was not created by
 		// this invocation, even when an installation is canceled.
-		if os.MkdirAll(filepath.Dir(task.plan.Folder), 0700) != nil || os.Mkdir(task.plan.Folder, 0700) != nil {
-			return Server{}, fail("storage")
+		if err := createPackageDir(h.v.path, cfg); err != nil {
+			return Server{}, err
 		}
 		created = true
 	}

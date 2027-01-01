@@ -89,6 +89,34 @@ func npmEntry(root, name, entry string) (string, error) {
 	}
 	return filepath.Join(pkgRoot, bin), nil
 }
+
+// Each directory must be physically inside the managed catalog. In
+// particular, refuse pre-existing links before writing an approved package.
+func createPackageDir(dir string, s Server) error {
+	if s.Package == nil || !idRE.MatchString(s.ID) || !idRE.MatchString(s.Package.Slot) {
+		return fail("invalid")
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return fail("storage")
+	}
+	defer root.Close()
+	parent := filepath.Join("packages", s.ID)
+	for _, part := range []string{"packages", parent} {
+		if err := root.Mkdir(part, 0700); err != nil && !os.IsExist(err) {
+			return fail("storage")
+		}
+		fi, err := root.Lstat(part)
+		if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
+			return fail("unsafePath")
+		}
+	}
+	if root.Mkdir(filepath.Join(parent, s.Package.Slot), 0700) != nil {
+		return fail("storage")
+	}
+	return nil
+}
+
 func (p Package) launch(dir string, s Server) (Command, error) {
 	if !p.valid() || !idRE.MatchString(s.ID) {
 		return Command{}, fail("package")

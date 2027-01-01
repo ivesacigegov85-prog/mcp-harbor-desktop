@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, ubuntu-24.04, windows-2025, windows-11-arm]
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,3 +183,13 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
+      - name: Exercise offline renderer workflows
+        if: matrix.os == 'macos-15' || matrix.os == 'windows-2025' || matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            pnpm exec playwright install --only-shell --with-deps chromium
+          else
+            pnpm exec playwright install --only-shell chromium
+          fi
+          pnpm run test:ui --reporter=list

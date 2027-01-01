@@ -1,0 +1,30 @@
+{
+  "saved": [
+    {
+      "source": "official",
+      "name": "io.github.modelcontextprotocol/server-filesystem"
+    }
+  ],
+  "format": "mcp-harbor/1",
+  "from": "windows/amd64",
+  "name": "Personal",
+  "servers": [
+    {
+      "id": "",
+      "key": "harbor-toolbox",
+      "name": "Harbor Toolbox",
+      "group": "Harbor",
+      "favorite": false,
+      "tags": [
+        "local"
+      ],
+      "transport": "stdio",
+      "command": "",
+      "args": [],
+      "url": "",
+      "vars": [],
+      "builtin": "toolbox",
+      "review": true
+    }
+  ]
+}

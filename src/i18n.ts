@@ -158,7 +158,14 @@ const issues: Record<string, [string, string]> = {
     '运行时版本不满足包声明或无法验证。请检查版本要求。',
     'The runtime version is incompatible or could not be verified. Check requirements.',
   ],
-  platform: ['此包未声明支持当前操作系统。', 'This package excludes the current operating system.'],
+  platform: [
+    '此包不支持当前操作系统，请换用兼容版本。',
+    'This package excludes the current operating system. Choose a compatible release.',
+  ],
+  architecture: [
+    '此包不支持当前 Node.js 架构。请选择兼容的软件包或 Node.js 版本。',
+    'This package does not support your Node.js architecture. Choose a compatible package or Node.js build.',
+  ],
   docker: [
     'Docker 引擎未就绪。请启动 Docker 并检查权限。',
     'Docker is unavailable. Start the engine and verify permissions.',

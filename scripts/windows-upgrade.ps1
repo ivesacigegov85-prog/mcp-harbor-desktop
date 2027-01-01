@@ -35,12 +35,20 @@ if ($Previous) {
 }
 Invoke-HarborSetup $initial @('/S',"/D=$target")
 Assert-HarborInstallation $firstVersion
+if ($Previous) {
+    $saved = Join-Path $env:RUNNER_TEMP "Harbor-previous-$([Guid]::NewGuid().ToString('N')).exe"
+    Copy-Item -LiteralPath $exe -Destination $saved -ErrorAction Stop
+}
 Set-Content -LiteralPath $keep -Value 'untouched' -NoNewline
 Invoke-HarborSetup $setup @('/S')
 Assert-HarborInstallation $version
 if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath 'build/Harbor.exe').Hash) {throw 'Upgraded payload mismatch'}
 node scripts/smoke.mjs $exe
 if ($LASTEXITCODE) { throw 'Updated installation failed protocol test' }
+if ($Previous) {
+    node scripts/native-smoke.mjs $exe $saved
+    if ($LASTEXITCODE) { throw 'Old encrypted library did not open in the updated application' }
+}
 Invoke-HarborSetup $remove @('/S')
 if ((Test-Path -LiteralPath $registry) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $remove)) {
   throw 'Per-user uninstall left a program file, shortcut, or registration'

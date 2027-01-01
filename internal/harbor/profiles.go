@@ -174,6 +174,10 @@ func readMigration(b []byte) (Migration, error) {
 		return file, fail("limit")
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
+	if rejectDuplicates(dec, 0) != nil {
+		return Migration{}, fail("format")
+	}
+	dec = json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&file) != nil || dec.Decode(new(any)) != io.EOF || file.Format != "mcp-harbor/1" || !validLabel(file.Name) || !clean(file.From, 80) || file.Servers == nil || len(file.Servers) > 250 {
 		return Migration{}, fail("format")

@@ -191,7 +191,10 @@ export function ServerEditor({ data, close }: { data: Editor; close: () => void 
                 </div>
                 <div>
                   <dt>{t('运行时要求', 'Required runtime')}</dt>
-                  <dd>{plan.meta.engine || t('未声明', 'Not specified')}</dd>
+                  <dd>
+                    {plan.meta.engine || t('未声明', 'Not specified')}
+                    {plan.meta.npmEngine && ' · npm ' + plan.meta.npmEngine}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('操作系统', 'Platform')}</dt>
@@ -199,12 +202,18 @@ export function ServerEditor({ data, close }: { data: Editor; close: () => void 
                     {plan.meta.platforms?.join(', ') || t('未声明限制', 'No declared restriction')}
                   </dd>
                 </div>
+                {!!plan.meta.architectures?.length && (
+                  <div>
+                    <dt>{t('处理器架构', 'CPU architecture')}</dt>
+                    <dd>{plan.meta.architectures.join(', ')}</dd>
+                  </div>
+                )}
               </dl>
               <div className="checks">
                 {plan.runtimes.map((r) => (
                   <span key={r.name} className={'tag ' + (r.available ? 'green' : 'red')}>
                     {r.available ? <Check /> : <X />}
-                    {r.name} {r.version}
+                    {r.name} {r.version} {r.arch}
                   </span>
                 ))}
               </div>

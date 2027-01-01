@@ -287,7 +287,11 @@ function Detail({
         </div>
         <div>
           <dt>{t('支持平台', 'Platforms')}</dt>
-          <dd>{meta?.platforms?.join(', ') || unknown}</dd>
+          <dd>
+            {[meta?.platforms?.join(', '), meta?.architectures?.join(', ')]
+              .filter(Boolean)
+              .join(' · ') || unknown}
+          </dd>
         </div>
         <div>
           <dt>{t('运行要求', 'Requires')}</dt>
@@ -296,10 +300,10 @@ function Detail({
               ? (pkg.registryType === 'pypi'
                   ? 'Python'
                   : pkg.registryType === 'npm'
-                    ? 'Node.js + npm'
+                    ? ['Node.js', meta?.engine, '+ npm', meta?.npmEngine].filter(Boolean).join(' ')
                     : 'Docker') +
                 ' ' +
-                (meta?.engine || '')
+                (pkg.registryType === 'npm' ? '' : meta?.engine || '')
               : p
                 ? t('网络连接', 'Network access')
                 : unknown}

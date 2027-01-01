@@ -100,3 +100,35 @@ func TestDockerToolbox(t *testing.T) {
 	// --pull=never and removes its container after stdio closes.
 	checkRuntimeToolbox(t, ctx, s, t.TempDir())
 }
+
+// Make npx resolve the project-owned executable from the server's own working
+// directory. Both package installation and npx are forced offline.
+func TestNPXToolbox(t *testing.T) {
+	temporaryRuntimeHome(t)
+	if _, e := resolve("npx"); e != nil {
+		t.Skip("npx not available")
+	}
+	if _, e := resolve("npm"); e != nil {
+		t.Skip("npm not available")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+	defer cancel()
+	root := t.TempDir()
+	exe, e := os.Executable()
+	check(t, e)
+	s := testLocal()
+	s.ID = newID()
+	s.Command = "npx"
+	s.Args = []string{"--offline", "--yes=false", "--", "harbor-npx-check"}
+	local, err := workDir(root, s.ID)
+	check(t, err)
+	src := t.TempDir()
+	writeTest(t, filepath.Join(src, "package.json"), encode(Object{"name": "harbor-npx-check", "version": "1.0.0", "bin": "index.cjs"}))
+	writeTest(t, filepath.Join(src, "index.cjs"), []byte("#!/usr/bin/env node\n"+`const child = require('node:child_process').spawn(`+string(encode(exe))+`,['--builtin','toolbox'],{stdio:'inherit',windowsHide:true});child.on('exit',code=>process.exit(code??1));`))
+	npm, err := resolve("npm", "install", "--prefix", local, "--no-audit", "--no-fund", "--install-links", "--offline", "--ignore-scripts", src)
+	check(t, err)
+	cmd := npm.process(ctx, nil)
+	cmd.Dir = local
+	check(t, runOwned(cmd))
+	checkRuntimeToolbox(t, ctx, s, root)
+}
