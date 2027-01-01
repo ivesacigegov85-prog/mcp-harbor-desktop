@@ -4,3 +4,4 @@ dc9cdfe3ce3eb20de246eb7e7df748b9821604c67d5ce23ad839fbf38f7069a1  MCP-Harbor-Des
 2529a7929e341b5e3e888cef5940eb74c0269c2ffbb9436e580e2ee34cca3913  MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb
 96fb5051fc4a2ce4c82ae436204ce91091676573803ce752143f9159236b125a  MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip
 580be9c586e5a1a190dd7f24675b1b3e05b51b89f7a9bdaeeb4309e05a48c4b5  MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip
+6b87b945f06438ef80dc53192a5f81c302ff0b3796dee3e8bcf0ce4002b7bac3  MCP-Harbor-Desktop-0.3.0-source.zip
