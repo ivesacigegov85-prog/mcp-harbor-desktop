@@ -22,8 +22,13 @@ test('theme text contrast and less polling on an idle 760 px window', async ({ p
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     const contrast = await page.evaluate(() => {
       const css = getComputedStyle(document.documentElement)
+      const colors = document.createElement('canvas').getContext('2d')!
       const luminance = (token: string) => {
-        const v = css.getPropertyValue('--' + token).trim()
+        const value = css.getPropertyValue('--' + token).trim()
+        if (!CSS.supports('color', value)) throw Error(token)
+        // Resolve shorthands such as #fff before reading the sRGB channels.
+        colors.fillStyle = value
+        const v = colors.fillStyle
         if (!/^#[\da-f]{6}$/i.test(v)) throw Error(token)
         const [r, g, b] = [1, 3, 5].map((i) => {
           const x = parseInt(v.slice(i, i + 2), 16) / 255

@@ -73,6 +73,12 @@ func main() {
 			return
 		}
 		if r.URL.Path == "/" {
+			// A readiness probe is not a new browser context. In particular,
+			// probing a busy port must never replace the active test's home.
+			if r.Header.Get("Sec-Fetch-Dest") != "document" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
 			mu.Lock()
 			defer mu.Unlock()
 			if cookie == nil || cookie.Value != session || hub == nil {
