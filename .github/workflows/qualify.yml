@@ -1,0 +1,73 @@
+name: Native verification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['verify-v1']
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Show host OS
+        shell: bash
+        run: |
+          uname -a
+          go version
+          node --version
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption'
+          fi
+          if [[ "$RUNNER_OS" == "macOS" ]]; then sw_vers; fi
+      - name: Linux webview and isolated Secret Service
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config gnome-keyring dbus-x11 xvfb xauth
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: go mod download
+      - run: go build -trimpath -tags production -o build/native-check.exe .
+      - name: Verify operating system credentials and protocol
+        env:
+          HARBOR_KEYRING_TEST: '1'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            dbus-run-session -- bash -ec '
+              export XDG_RUNTIME_DIR=$(mktemp -d)
+              printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
+              go test -v -count=1 -timeout 240s -cover ./internal/harbor
+            '
+          else
+            go test -v -count=1 -timeout 240s -cover ./internal/harbor
+          fi
+      - name: Real requests against compiled executable
+        if: always()
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            xvfb-run -a node scripts/smoke.mjs build/native-check.exe
+          else
+            node scripts/smoke.mjs build/native-check.exe
+          fi
