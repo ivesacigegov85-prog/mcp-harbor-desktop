@@ -29,6 +29,8 @@ Running the desktop app opens your real OS profile. Prefer `pnpm run test:ui` fo
 | `builtin.go`, `commands.go`, `child_*.go` | Offline MCP utilities, executable resolution, filtered child environment and process flags |
 | `storage.go`, `profiles.go`, `migration.go` | Encrypted records, isolated profiles, secret-free migration and local review |
 | `clients.go`, `detach.go` | Seven fixed file destinations, protocol conversion, minimal edits, encrypted preimages, drift checks, selective removal and exact restoration |
+| `assistant.go`, `assistant_provider.go`, `src/Assistant.tsx` | Offline intent matching, opt-in structured model suggestions, local target resolution, review and explicit routing. Model text cannot select an RPC or command. |
+| `privacy.go`, `src/Store.tsx` | Prevent literal protected values in service metadata, scrub results and directory fields, and compare already loaded listings. |
 | `saved.go`, `src/Discover.tsx`, `src/Downloads.tsx` | Profile bookmarks, on-demand queries, installer approvals, cancel and update controls |
 | `registry.go`, `install.go`, `package.go` | Public metadata, local cache, single-use confirmation tokens and isolated version directories |
 | `scripts/`, `packaging/` | App assets, dependency notices, smoke tests, checksums and OS packages |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -11,20 +12,22 @@ import (
 )
 
 type Hub struct {
-	opened        sync.Once
-	cancelInstall map[string]context.CancelFunc
-	installGroup  sync.WaitGroup
-	updateEpoch   uint64
-	mu            sync.Mutex
-	v             *vault
-	d             *Database
-	running       map[string]*session
-	status        map[string]Status
-	busy          map[string]bool
-	clients       []Adapter
-	closed        bool
-	installs      map[string]prepared
-	sources       map[string]Registry
+	reviewRevision int
+	opened         sync.Once
+	cancelInstall  map[string]context.CancelFunc
+	installGroup   sync.WaitGroup
+	updateEpoch    uint64
+	cacheEpoch     uint64
+	mu             sync.Mutex
+	v              *vault
+	d              *Database
+	running        map[string]*session
+	status         map[string]Status
+	busy           map[string]bool
+	clients        []Adapter
+	closed         bool
+	installs       map[string]prepared
+	sources        map[string]Registry
 }
 type Status struct {
 	State           string   `json:"state"`
@@ -47,6 +50,7 @@ type Status struct {
 	Missing         []string `json:"missing,omitempty"`
 }
 type View struct {
+	Revision        int               `json:"revision"`
 	SavedSearches   []string          `json:"savedSearches,omitempty"`
 	AssistantKeySet bool              `json:"assistantKeySet"`
 	Version         string            `json:"version"`
@@ -81,7 +85,7 @@ func newHub(dir string, ks KeyStore, clients []Adapter) (*Hub, error) {
 		v.db.Close()
 		return nil, e
 	}
-	h := &Hub{v: v, d: d, running: map[string]*session{}, busy: map[string]bool{}, status: map[string]Status{}, clients: clients, installs: map[string]prepared{}, sources: Registries()}
+	h := &Hub{v: v, d: d, reviewRevision: d.Revision, running: map[string]*session{}, busy: map[string]bool{}, status: map[string]Status{}, clients: clients, installs: map[string]prepared{}, sources: Registries()}
 	return h, nil
 }
 func (h *Hub) Close() {
@@ -111,13 +115,18 @@ func (h *Hub) commit(next *Database) error {
 	if e := h.v.save("catalog", next); e != nil {
 		return e
 	}
+	// Theme, language, bookmarks and health results are independent of
+	// the server set displayed in a diagnosis or snapshot preview.
+	if next.Active != h.d.Active || !reflect.DeepEqual(next.active().Servers, h.d.active().Servers) {
+		h.reviewRevision = next.Revision
+	}
 	h.d = next
 	return nil
 }
 func (h *Hub) View() (View, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	result := View{SavedSearches: slices.Clone(h.d.SavedSearches[h.d.Active]), AssistantKeySet: h.d.AssistantKeys[h.d.Active] != "", Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
+	result := View{Revision: h.reviewRevision, SavedSearches: slices.Clone(h.d.SavedSearches[h.d.Active]), AssistantKeySet: h.d.AssistantKeys[h.d.Active] != "", Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
 	for _, p := range h.d.Profiles {
 		p.Servers = nil
 		if p.ID != h.d.Active {

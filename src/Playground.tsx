@@ -78,7 +78,7 @@ function example(schema: Schema | undefined, depth = 0): unknown {
   return ''
 }
 export function Playground() {
-  const { view, t, focus, setFocus, run, confirm, notify, error, navigate } = useApp()
+  const { view, t, focus, hint, setFocus, run, confirm, notify, error, navigate } = useApp()
   const s =
     view.servers.find((v) => v.id === focus) ??
     view.servers.find((v) => view.stats[v.id].state === 'running') ??
@@ -98,6 +98,7 @@ export function Playground() {
     [raw, setRaw] = useState(false)
   const [entries, setEntries] = useState<Event[]>([])
   const generation = useRef(0)
+  const initialTool = useRef(hint?.tool)
   const current: Cap | undefined = info?.[kind]?.[picked]
   const inputError = useMemo(() => {
     if (!current || kind === 'resources') return ''
@@ -120,12 +121,11 @@ export function Playground() {
     }
   }, [input, current, kind, t])
   async function loadHistory() {
+    const gen = generation.current
     try {
-      setEntries(
-        (await api<Event[]>('events')).filter(
-          (e) => e.id === id && ['resource', 'tool', 'prompt'].includes(e.code),
-        ),
-      )
+      const timeline = await api<Event[]>('events')
+      if (gen !== generation.current) return
+      setEntries(timeline.filter((e) => e.id === id && ['resource', 'tool', 'prompt'].includes(e.code)))
     } catch (e) {
       error(e)
     }
@@ -133,6 +133,7 @@ export function Playground() {
   useEffect(() => {
     setPicked(0)
     setQuery('')
+    setEntries([])
     setInfo(undefined)
     setKind('tools')
     setResult(undefined)
@@ -144,7 +145,12 @@ export function Playground() {
         .then((v) => {
           if (alive) {
             setInfo(v)
-            setKind(v.tools.length ? 'tools' : v.resources.length ? 'resources' : 'prompts')
+            const requested = initialTool.current
+            initialTool.current = undefined
+            if (requested?.id === id) {
+              setKind('tools')
+              setPicked(v.tools.findIndex((x) => x.name === requested.name))
+            } else setKind(v.tools.length ? 'tools' : v.resources.length ? 'resources' : 'prompts')
           }
         })
         .catch((e) => {
@@ -179,6 +185,7 @@ export function Playground() {
   }
   async function execute() {
     if (!current || inputError || calling) return
+    const gen = generation.current
     const name = current.uri || current.name
     if (
       !(await confirm({
@@ -201,7 +208,10 @@ export function Playground() {
       }))
     )
       return
-    const gen = generation.current
+    if (gen !== generation.current) {
+      setErr(Error('drift'))
+      return
+    }
     setCalling(true)
     setResult(undefined)
     setErr(undefined)
@@ -357,6 +367,11 @@ export function Playground() {
                       ),
                   )}
                   {!info[kind].length && <p>{t('未提供此类能力', 'No entries')}</p>}
+                  {!!info[kind].length &&
+                    !!query &&
+                    !info[kind].some((v) => v.name.toLowerCase().includes(query.toLowerCase())) && (
+                      <p role="status">{t('没有匹配的名称', 'No matching names')}</p>
+                    )}
                 </section>
                 <section className="card cap-detail">
                   {current ? (
@@ -456,7 +471,16 @@ export function Playground() {
                       )}
                     </>
                   ) : (
-                    <Empty title={t('未找到此类能力', 'No capabilities of this type')} />
+                    <Empty
+                      title={
+                        picked < 0
+                          ? t(
+                              '该工具已不可用，请重新选择',
+                              'This tool is no longer available. Choose another tool.',
+                            )
+                          : t('未找到此类能力', 'No capabilities of this type')
+                      }
+                    />
                   )}
                 </section>
               </div>

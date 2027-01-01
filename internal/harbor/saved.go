@@ -18,6 +18,9 @@ func (h *Hub) savedSearch(id, input string, save bool) error {
 	if h.d.Active != id {
 		return fail("drift")
 	}
+	if save && h.d.includesProtected(q) {
+		return fail("sensitive")
+	}
 	searches := h.d.SavedSearches[id]
 	pos := slices.IndexFunc(searches, func(v string) bool { return strings.EqualFold(q, v) })
 	if (pos >= 0) == save {

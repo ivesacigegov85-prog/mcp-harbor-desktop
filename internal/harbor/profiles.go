@@ -95,8 +95,16 @@ func compare(a, b []Server) []Change {
 	return out
 }
 func (h *Hub) RestoreSnapshot(id string, apply bool) ([]Change, error) {
+	return h.restoreSnapshot(id, apply, nil)
+}
+
+// A preview is only valid against the exact revision the user reviewed.
+func (h *Hub) restoreSnapshot(id string, apply bool, revision *int) ([]Change, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if revision != nil && *revision != h.reviewRevision {
+		return nil, fail("drift")
+	}
 	if len(h.busy) > 0 {
 		return nil, fail("busy")
 	}

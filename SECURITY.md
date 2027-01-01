@@ -1,6 +1,6 @@
 # Security and privacy
 
-The maintained line is 1.0.x. Independent security review, publisher signing and Apple notarization remain outstanding. Builds are distributed through a separate repository branch.
+The maintained line is 1.1.x. See the [1.1.0 pre-publication review](docs/SECURITY-REVIEW.md). Independent security review, publisher signing and Apple notarization remain outstanding. Builds are distributed through a separate repository branch.
 
 ## Report privately
 
@@ -22,8 +22,16 @@ Use the repository’s **Security → Report a vulnerability** option if enabled
 - On Linux the Debian package ships [an AppArmor profile](packaging/linux/mcp-harbor.apparmor) targeting `/usr/bin/mcp-harbor`. It enables the user namespace needed by the WebKit web process on restricted systems. The profile uses unconfined mode and does not sandbox user-launched MCP servers. Installing or removing the package requires administrator permission. Never disable system-wide controls to run the tarball.
 - Clients using `--launch` can start a configured service independently. Remove those entries before uninstalling Harbor or moving the executable. Credentials are available to programs you authorize. Do not run an untrusted program under an account that has access to sensitive data.
 
+## Assistant and directory
+
+Offline command matching is the default. Search suggestions do not query the network until selected. Saved searches belong to one profile, with a limit of 20, and are excluded from migrations. Comparing loaded records makes no extra network calls. Directory metadata is supplied by third parties. Verify each publisher and domain.
+
+Ollama uses only HTTP loopback at 127.0.0.1:11434. Verify the program listening there and its own cloud settings. OpenAI uses the fixed HTTPS Chat Completions endpoint with storage disabled in the request. A key is encrypted with the same OS-backed vault as the catalog and scoped to the selected profile. Switching modes does not send a prompt. Each approved model request includes the current text and a fixed system instruction and schema. Never type credentials into chat. Provider terms, retention and fees may apply. Clear the panel or close it to discard the visible session. Advice is untrusted text. It can be wrong. Treat it as a suggestion only.
+
 ## 中文安全说明
 
-请使用仓库安全报告入口或维护者 GitHub 主页提供的私密渠道。切勿在公开 Issue 中粘贴密钥、真实配置或日志。当前维护 1.0.x，尚未完成独立审计、可信发行者签名和 Apple 公证。第三方程序拥有当前用户权限，运行前须核对来源与命令。敏感值放入受保护的变量或请求头。配置备份可能含第三方客户端原始密钥，已加密保存在本机。导出前仍需核查路径、参数和地址。定期轮换已暴露的凭据。卸载保留本机数据与系统凭据项，删除前先解除客户端引用并导出需要保留的方案。
+请使用仓库安全报告入口或维护者 GitHub 主页提供的私密渠道。切勿在公开 Issue 中粘贴密钥、真实配置或日志。当前维护 1.1.x，尚未完成独立审计、可信发行者签名和 Apple 公证。第三方程序拥有当前用户权限，运行前须核对来源与命令。敏感值放入受保护的变量或请求头。配置备份可能含第三方客户端原始密钥，已加密保存在本机。导出前仍需核查路径、参数和地址。定期轮换已暴露的凭据。卸载保留本机数据与系统凭据项，删除前先解除客户端引用并导出需要保留的方案。
+
+助手默认使用本机指令。模型请求逐条确认，只附带当前输入、固定指令和返回格式。不会附加历史对话、服务列表或工具输出。Ollama 仅连接本机固定端口，请核对模型服务自己的云端设置。OpenAI 使用固定 HTTPS 地址，API 密钥按方案加密保存。模型输出没有执行权限。切勿在问题里填写敏感信息。保存的搜索词不导出。上述检查属于项目自身的[安全审查](docs/SECURITY-REVIEW.md)。
 
 心愿单里的来源和名称随方案导出。其他客户端改写文件后，整份恢复会停止。若选择只撤销原有新增项，程序会重新校验、加密备份并保留外部修改。Linux DEB 安装会为指定程序加入 WebKit 所需的 AppArmor 规则。该规则不会把第三方程序放进沙箱。
