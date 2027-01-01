@@ -1,21 +1,25 @@
-# MCP Harbor Desktop 0.3.0 · Private preview builds
+# MCP Harbor Desktop 1.0.0
 
-[Source and documentation](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/b826d88efa2703e4d6eaa5294183c4e17638544f) · [校验和 / SHA-256](SHA256SUMS.txt)
+One place to manage your MCP servers. · 本地管理、发现和迁移 AI 工具。
 
-Windows 10 x64 was tested on a desktop. Windows 11 is unverified. The Windows build uses WebView2. Other platform packages are experimental cross-builds. They have not been run on their target OS. No trusted publisher signature or notarization.
+[Source · 源码](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/7991b61cf51347045b3a1829329c574b08bf393e) · [Install · 安装指南](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/7991b61cf51347045b3a1829329c574b08bf393e/docs/INSTALL.md) · [Verification · 测试报告](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/7991b61cf51347045b3a1829329c574b08bf393e/docs/TESTING.md) · [SHA-256](SHA256SUMS.txt)
 
-Windows 10 x64 已实机测试，Windows 11 未实测。Windows 需要 WebView2。其他平台为交叉构建实验包，尚未在对应系统上运行。程序未作发行者签名或公证。点击下列文件，再选 Download raw file 下载。
+Private distribution. Select a matching file below, then **Download raw file**. Check the SHA-256 before starting. Windows uses WebView2. macOS bundles are ad hoc signed. Windows publisher signing and Apple notarization are pending. No sign-in is required to use the built-in Toolbox. See the matrix for tested systems and individual clients.
 
-- [MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe](./MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe)
-- [MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip](./MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip)
-- [MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb](./MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb)
-- [MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb](./MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb)
-- [MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip](./MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip)
-- [MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip](./MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip)
-- [MCP-Harbor-Desktop-0.3.0-source.zip](./MCP-Harbor-Desktop-0.3.0-source.zip)
+私有交付。请选择匹配的系统和架构，点击文件后选择 **Download raw file**。安装前核对校验和。Windows 依赖 WebView2，未作发行者签名。macOS 只有本地签名，未公证。Linux 建议选择 DEB。内置工具免登录。各客户端验证范围以测试报告为准。
 
-[中文使用手册](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/b826d88efa2703e4d6eaa5294183c4e17638544f/docs/USER_GUIDE.zh-CN.md) · [Verification / 测试报告](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/blob/b826d88efa2703e4d6eaa5294183c4e17638544f/docs/TESTING.md) · [Previous preview / 上轮构建](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/eacd12e507224e7ff961e22affc1ce1588170902)
+- [MCP-Harbor-Desktop-1.0.0-linux-arm64.deb](./MCP-Harbor-Desktop-1.0.0-linux-arm64.deb)
+- [MCP-Harbor-Desktop-1.0.0-linux-arm64.tar.gz](./MCP-Harbor-Desktop-1.0.0-linux-arm64.tar.gz)
+- [MCP-Harbor-Desktop-1.0.0-linux-x64.deb](./MCP-Harbor-Desktop-1.0.0-linux-x64.deb)
+- [MCP-Harbor-Desktop-1.0.0-linux-x64.tar.gz](./MCP-Harbor-Desktop-1.0.0-linux-x64.tar.gz)
+- [MCP-Harbor-Desktop-1.0.0-macos-arm64.dmg](./MCP-Harbor-Desktop-1.0.0-macos-arm64.dmg)
+- [MCP-Harbor-Desktop-1.0.0-macos-x64.dmg](./MCP-Harbor-Desktop-1.0.0-macos-x64.dmg)
+- [MCP-Harbor-Desktop-1.0.0-source.zip](./MCP-Harbor-Desktop-1.0.0-source.zip)
+- [MCP-Harbor-Desktop-1.0.0-windows-arm64-portable.zip](./MCP-Harbor-Desktop-1.0.0-windows-arm64-portable.zip)
+- [MCP-Harbor-Desktop-1.0.0-windows-arm64-setup.exe](./MCP-Harbor-Desktop-1.0.0-windows-arm64-setup.exe)
+- [MCP-Harbor-Desktop-1.0.0-windows-x64-portable.zip](./MCP-Harbor-Desktop-1.0.0-windows-x64-portable.zip)
+- [MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe](./MCP-Harbor-Desktop-1.0.0-windows-x64-setup.exe)
 
-This refresh uses a deterministic list of renderer inputs. The source zip includes a managed Python wheel integration test. Verify each download with the manifest in its own commit.
+[Native package build](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140747720) · [Build input](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/tree/c1e7e7e2598932e2461ee8c945275289d513b28e) · [Client checks](https://github.com/ivesacigegov85-prog/mcp-harbor-desktop/actions/runs/53140765908)
 
-本轮更新限定了样式构建的扫描范围，源码新增了 Python 虚拟环境和本地 wheel 安装测试。文件名沿用预览版号，请使用下载文件所在提交的校验清单。
+The main source tree also contains the completed test report, installation guide and release notes. The installers and source archive are kept off the source branch.
