@@ -55,6 +55,9 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 	switch action {
 	case "view":
 		return h.View()
+	case "opened":
+		h.opened.Do(func() { h.v.log("", "opened", "info", "", 0) })
+		return nil, nil
 	case "clients":
 		return h.Clients(), nil
 	case "events":

@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { mkdtempSync, existsSync, writeFileSync, rmSync, rmdirSync } from 'node:fs'
 import { resolve, join } from 'node:path'
-import { name, execute, win, checksum } from './core.mjs'
+import { name, version, execute, win, checksum } from './core.mjs'
 
 async function checkBinary(path) {
   const child = spawn(path, ['--builtin', 'toolbox'], {
@@ -39,6 +39,7 @@ async function checkBinary(path) {
     )
     const info = await result(1)
     assert(info.capabilities.tools)
+    assert.equal(info.serverInfo.version, version)
     send('notifications/initialized', {})
     send('tools/list', {}, 2)
     const { tools } = await result(2)
@@ -63,8 +64,8 @@ async function checkBinary(path) {
 }
 if (process.argv[2]) await checkBinary(resolve(process.argv[2]))
 else if (win) {
-  const prefix = name + '-windows-x64'
-  const dest = mkdtempSync(resolve('build', 'installation smoke-'))
+  const prefix = name + '-windows-' + process.arch
+  const dest = mkdtempSync(resolve('build', '安装 smoke-'))
   const exe = join(dest, 'Harbor.exe')
   const uninstaller = join(dest, 'Uninstall.exe')
   const sentinel = join(dest, 'untouched.txt')
@@ -76,6 +77,10 @@ else if (win) {
     assert.equal(checksum(exe), checksum('build/Harbor.exe'))
     assert(existsSync(uninstaller))
     await checkBinary(exe)
+    if (process.env.HARBOR_NATIVE_SMOKE === '1') {
+      const { checkDesktop } = await import('./native-smoke.mjs')
+      await checkDesktop(exe)
+    }
   } finally {
     if (existsSync(uninstaller)) execute(uninstaller, ['/S', '_?=' + dest], opts)
   }

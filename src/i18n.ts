@@ -187,6 +187,7 @@ export const translate =
   (zh, en) =>
     lang === 'zh' ? zh : (translations[lang]?.messages?.[en] ?? en)
 const events: Record<string, [string, string]> = {
+  opened: ['已打开工具库', 'Library opened'],
   start: ['启动服务', 'Server started'],
   restart: ['重启服务', 'Server restarted'],
   stop: ['停止服务', 'Server stopped'],

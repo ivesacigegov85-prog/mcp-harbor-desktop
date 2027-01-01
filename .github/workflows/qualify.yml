@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: [macos-15, ubuntu-24.04, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,11 +43,21 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config gnome-keyring dbus-x11 xvfb xauth
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config gnome-keyring dbus-x11 xvfb xauth desktop-file-utils
+      - name: Windows package tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          go install github.com/tc-hib/go-winres@v0.3.3
+          $archive = Join-Path $env:RUNNER_TEMP "nsis.zip"
+          Invoke-WebRequest "https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'C7D27F780DDB6CFFB4730138CD1591E841F4B7EDB155856901CDF5F214394FA1') { throw "NSIS archive mismatch" }
+          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+          "MAKENSIS=$env:RUNNER_TEMP\nsis-3.11\makensis.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
       - run: go mod download
-      - run: go build -trimpath -tags production -o build/native-check.exe .
+      - run: go mod verify
+      - run: pnpm desktop
       - name: Prepare an isolated runner keychain
         if: runner.os == 'macOS'
         shell: bash
@@ -76,12 +86,57 @@ jobs:
           else
             go test -v -count=1 -timeout 110s -cover ./internal/harbor
           fi
-      - name: Real requests against compiled executable
-        if: always()
+      - name: Inspect installer and portable archives
+        if: runner.os == 'Windows'
+        env:
+          HARBOR_NATIVE_SMOKE: '1'
+        run: pnpm smoke
+      - name: Mount disk image and launch an installed application
+        if: runner.os == 'macOS'
         shell: bash
         run: |
-          if [[ "$RUNNER_OS" == 'Linux' ]]; then
-            xvfb-run -a node scripts/smoke.mjs build/native-check.exe
+          mount="$RUNNER_TEMP/Harbor Volume"
+          target="$RUNNER_TEMP/Test Applications/MCP Harbor Desktop.app"
+          mkdir -p "$mount" "$RUNNER_TEMP/Test Applications"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          test -L "$mount/Applications"
+          ditto "$mount/MCP Harbor Desktop.app" "$target"
+          codesign --verify --strict --deep "$target"
+          node scripts/smoke.mjs "$target/Contents/MacOS/Harbor"
+          node scripts/native-smoke.mjs "$target/Contents/MacOS/Harbor"
+      - name: Install, launch and remove Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if dpkg-query -W mcp-harbor 2>/dev/null; then exit 1; fi
+          sudo dpkg -i release/*.deb
+          trap 'sudo dpkg --remove mcp-harbor' EXIT
+          desktop-file-validate /usr/share/applications/mcp-harbor.desktop
+          mkdir "$RUNNER_TEMP/portable"
+          tar -xzf release/*.tar.gz -C "$RUNNER_TEMP/portable"
+          cmp /usr/bin/mcp-harbor "$RUNNER_TEMP/portable/usr/bin/mcp-harbor"
+          xvfb-run -a dbus-run-session -- bash -ec '
+            export XDG_RUNTIME_DIR=$(mktemp -d)
+            export GDK_BACKEND=x11
+            printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
+            node scripts/smoke.mjs /usr/bin/mcp-harbor
+            node scripts/native-smoke.mjs /usr/bin/mcp-harbor
+          '
+      - name: Check artifact manifest
+        shell: bash
+        run: |
+          cd release
+          if [[ "$RUNNER_OS" == 'macOS' ]]; then
+            shasum -a 256 -c SHA256SUMS*.txt
           else
-            node scripts/smoke.mjs build/native-check.exe
+            sha256sum -c SHA256SUMS*.txt
           fi
+          cat SHA256SUMS*.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.os }}
+          path: release/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0

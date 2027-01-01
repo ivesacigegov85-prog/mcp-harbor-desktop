@@ -11,6 +11,7 @@ import (
 )
 
 type Hub struct {
+	opened   sync.Once
 	mu       sync.Mutex
 	v        *vault
 	d        *Database
