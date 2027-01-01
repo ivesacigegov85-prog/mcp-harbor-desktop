@@ -39,13 +39,13 @@ export async function checkDesktop(file) {
   const db = join(root, 'MCP Harbor Desktop', 'harbor.db')
   assert(!existsSync(db), 'A clean runner account is required')
   for (let n = 1; n <= 2; n++) {
-    const flags = { env, cwd: dir, stdio: 'ignore' }
+    const flags = { env, cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] }
     const child = spawn(bin, [], flags)
     const end = once(child, 'exit')
     try {
       // First successful React view is acknowledged once per process by an
       // encrypted activity row. Count only. Never read the encryption key.
-      for (let i = 0; i < 120 && child.exitCode === null && eventCount(db) < n; i++) await delay(500)
+      for (let i = 0; i < 120 && child.exitCode === null && child.signalCode === null && eventCount(db) < n; i++) await delay(500)
       console.log(
         'Startup',
         n,
@@ -56,6 +56,7 @@ export async function checkDesktop(file) {
         'events',
         eventCount(db),
       )
+      assert.equal(child.signalCode, null, 'Desktop process terminated before opening the library')
       assert.equal(child.exitCode, null, 'Desktop process ended before opening the library')
       assert.equal(eventCount(db), n, 'Webview did not acknowledge the loaded library')
       const second = spawnSync(bin, [], { ...flags, timeout: 18000 })

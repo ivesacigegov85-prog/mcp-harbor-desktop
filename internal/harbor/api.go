@@ -97,6 +97,8 @@ func (h *Hub) invoke(ctx context.Context, action string, r Request) (any, error)
 		return previewMigration(file), nil
 	case "sync":
 		return h.Sync(r.IDs, r.Clients, r.Token)
+	case "detach":
+		return h.Detach(r.ID, r.Token)
 	case "backups":
 		return h.Backups()
 	case "restore":

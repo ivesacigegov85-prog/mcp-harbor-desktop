@@ -441,6 +441,8 @@ type backup struct {
 	After    string      `json:"after"`
 	Added    string      `json:"added"`
 	Restored bool        `json:"restored"`
+	Removal  bool        `json:"removal,omitempty"`
+	Changed  bool        `json:"changed,omitempty"`
 	next     []byte
 }
 
@@ -541,6 +543,7 @@ func (h *Hub) Backups() ([]backup, error) {
 		if e == nil && fileHash(raw, exists) == fileHash(b.Data, b.Existed) {
 			continue
 		}
+		b.Changed = e != nil || fileHash(raw, exists) != b.After
 		b.Data = nil
 		out = append(out, b)
 	}
