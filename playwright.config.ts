@@ -7,6 +7,7 @@ export default defineConfig({
   expect: { timeout: 12_000 },
   reporter: 'list',
   use: {
+    actionTimeout: 18_000,
     baseURL: 'http://127.0.0.1:39194',
     viewport: { width: 1360, height: 872 },
     channel: process.env.HARBOR_BROWSER || undefined,

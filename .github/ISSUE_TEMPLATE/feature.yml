@@ -1,0 +1,21 @@
+name: Feature request / 功能建议
+description: Suggest a workflow, adapter, source or language
+title: "[Feature] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you need to accomplish? / 你希望完成什么？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected behavior and success criteria / 预期行为与验收方式
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Upstream documentation, platform or client / 相关文档、平台或客户端
+      description: Public references only. Omit personal data and credentials.

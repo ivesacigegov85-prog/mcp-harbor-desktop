@@ -4,7 +4,7 @@ test('official catalog to real dependency checks, cancel before installation', a
   test.skip(process.env.HARBOR_LIVE !== '1', 'Opt in to public registry metadata checks')
   const btn = (name: string) => page.getByRole('button', { name, exact: true })
   await page.goto('/')
-  await expect(page.locator('h1')).toBeVisible()
+  await expect(page.locator('main h1')).toBeVisible()
   const chinese = await btn('Switch to English').isVisible()
   if (chinese) await btn('Switch to English').click()
   await btn('Discover').click()
@@ -23,5 +23,8 @@ test('official catalog to real dependency checks, cancel before installation', a
   await btn('Back').click()
   await btn('Cancel').click()
   await expect(dialog).toHaveCount(0)
-  if (chinese) await btn('切换到中文').click()
+  if (chinese) {
+    await btn('切换到中文').click()
+    await expect(btn('Switch to English')).toBeVisible()
+  }
 })

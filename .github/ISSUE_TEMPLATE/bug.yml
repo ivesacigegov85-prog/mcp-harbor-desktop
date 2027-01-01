@@ -1,0 +1,33 @@
+name: Bug report / 问题反馈
+description: Report a reproducible issue without credentials or private configuration
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues use SECURITY.md. Remove tokens, headers, personal paths and command arguments before posting.
+        安全问题请按 SECURITY.md 私下报告。请勿上传密钥、请求头、个人路径或完整配置。
+  - type: input
+    id: system
+    attributes:
+      label: App version, OS and CPU / 版本、操作系统与架构
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction / 复现步骤
+      description: Use the bundled Toolbox if possible. Include transport and client version.
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: Expected and observed / 预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Reviewed Doctor error codes / 已检查的诊断错误码
+      description: Review the redacted export before sharing any part of it.

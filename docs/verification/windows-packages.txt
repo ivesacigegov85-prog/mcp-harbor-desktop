@@ -1,0 +1,4 @@
+MCP 2025-11-25 tools/list 4 tools/call verified, graceful exit
+Isolated install, payload hash, execution and uninstall verified. Unrelated file preserved.
+MCP 2025-11-25 tools/list 4 tools/call verified, graceful exit
+Portable archive verified

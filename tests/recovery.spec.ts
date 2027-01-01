@@ -11,7 +11,7 @@ test('operator approval, real subprocess recovery, snapshots and secret-free exp
   const act = async (name: string) => dlg().getByRole('button', { name, exact: true }).click()
   const nav = (n: string) => page.locator('aside .nav-btn').filter({ hasText: n }).click()
   await page.goto('/')
-  await expect(page.locator('h1')).toBeVisible()
+  await expect(page.locator('main h1')).toBeVisible()
   const chinese = await btn('Switch to English').isVisible()
   if (chinese) await btn('Switch to English').click()
   await nav('Settings')
@@ -82,6 +82,9 @@ test('operator approval, real subprocess recovery, snapshots and secret-free exp
     .getByRole('button', { name: 'Switch', exact: true })
     .click()
   await expect(page.locator('h1')).toHaveText('Overview')
-  if (chinese) await btn('切换到中文').click()
+  if (chinese) {
+    await btn('切换到中文').click()
+    await expect(btn('Switch to English')).toBeVisible()
+  }
   expect(faults).toEqual([])
 })

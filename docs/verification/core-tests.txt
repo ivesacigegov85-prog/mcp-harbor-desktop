@@ -1,0 +1,76 @@
+=== RUN   TestConfigRoundTrip
+--- PASS: TestConfigRoundTrip (1.86s)
+=== RUN   TestConflictsAndDrift
+--- PASS: TestConflictsAndDrift (0.39s)
+=== RUN   TestMultiFilePreflight
+--- PASS: TestMultiFilePreflight (0.09s)
+=== RUN   TestEncryptedCatalog
+--- PASS: TestEncryptedCatalog (0.18s)
+=== RUN   TestLifecycleAndRollback
+--- PASS: TestLifecycleAndRollback (2.15s)
+=== RUN   TestProfilesAndMigration
+--- PASS: TestProfilesAndMigration (0.38s)
+=== RUN   TestPolicy
+--- PASS: TestPolicy (0.00s)
+=== RUN   TestDispatchAndDoctor
+--- PASS: TestDispatchAndDoctor (9.60s)
+=== RUN   TestDirectoryFiltersAndCache
+--- PASS: TestDirectoryFiltersAndCache (0.21s)
+=== RUN   TestRequirements
+--- PASS: TestRequirements (0.25s)
+=== RUN   TestManagedEntryAndCleanup
+--- PASS: TestManagedEntryAndCleanup (0.09s)
+=== RUN   TestApprovalAndInstalledUpdate
+--- PASS: TestApprovalAndInstalledUpdate (7.67s)
+=== RUN   TestLiveRegistry
+    install_test.go:241: registry=MCP Registry name=io.github.modelcontextprotocol/server-filesystem version=2.6.0 package=@modelcontextprotocol/server-filesystem engine=>=24
+--- PASS: TestLiveRegistry (2.40s)
+=== RUN   TestEndToEnd
+=== RUN   TestEndToEnd/stdio
+    mcp_test.go:97: protocol=2026-07-28 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
+=== RUN   TestEndToEnd/legacy
+    mcp_test.go:97: protocol=2025-11-25 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
+=== RUN   TestEndToEnd/http
+    mcp_test.go:97: protocol=2026-07-28 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
+=== RUN   TestEndToEnd/http-session
+    mcp_test.go:97: protocol=2025-11-25 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
+=== RUN   TestEndToEnd/sse
+    mcp_test.go:97: protocol=2025-11-25 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
+--- PASS: TestEndToEnd (0.68s)
+    --- PASS: TestEndToEnd/stdio (0.19s)
+    --- PASS: TestEndToEnd/legacy (0.22s)
+    --- PASS: TestEndToEnd/http (0.14s)
+    --- PASS: TestEndToEnd/http-session (0.07s)
+    --- PASS: TestEndToEnd/sse (0.06s)
+=== RUN   TestMigrationChecklist
+--- PASS: TestMigrationChecklist (0.39s)
+=== RUN   TestManagedChildCleanup
+--- PASS: TestManagedChildCleanup (0.43s)
+=== RUN   TestDoctorGuards
+--- PASS: TestDoctorGuards (3.31s)
+=== RUN   TestSecretLauncher
+--- PASS: TestSecretLauncher (0.44s)
+=== RUN   TestScopedHeadersAndRedirects
+--- PASS: TestScopedHeadersAndRedirects (0.00s)
+=== RUN   TestSystemVault
+    safety_test.go:213: Native credential round trip and --launch binding verified on windows
+--- PASS: TestSystemVault (1.25s)
+=== RUN   TestCompensatingRestore
+--- PASS: TestCompensatingRestore (0.64s)
+=== RUN   TestJSONCEmptyRootAndComment
+--- PASS: TestJSONCEmptyRootAndComment (0.16s)
+=== RUN   TestImportNormalizesOptionalArrays
+--- PASS: TestImportNormalizesOptionalArrays (0.00s)
+=== RUN   TestWorkingDirectories
+--- PASS: TestWorkingDirectories (0.02s)
+=== RUN   TestRefreshLive
+--- PASS: TestRefreshLive (0.27s)
+=== RUN   TestCodexCLI
+    verification_test.go:183: Installed Codex CLI parsed stdio and Streamable HTTP. Exact restore passed.
+--- PASS: TestCodexCLI (3.41s)
+=== RUN   TestLiveDocsMCP
+    verification_test.go:200: remote OpenAI Docs MCP protocol=2026-07-28, tools=5, list latency=289ms
+--- PASS: TestLiveDocsMCP (1.25s)
+PASS
+coverage: 85.8% of statements
+ok  	harbor.local/desktop/internal/harbor	38.214s	coverage: 85.8% of statements
