@@ -101,7 +101,12 @@ func probe(ctx context.Context, name string) Runtime {
 		return result
 	}
 	result.Path = cmd.File
-	child, stop := context.WithTimeout(ctx, 4*time.Second)
+	timeout := 5 * time.Second
+	// npm and npx load a JavaScript runtime, which can take longer on a cold desktop.
+	if name == "npm" || name == "npx" {
+		timeout = 15 * time.Second
+	}
+	child, stop := context.WithTimeout(ctx, timeout)
 	defer stop()
 	b, e := cmd.process(child, nil).Output()
 	if e != nil || len(b) > 512 {

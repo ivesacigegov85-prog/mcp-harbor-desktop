@@ -48,6 +48,18 @@ jobs:
       - run: pnpm build
       - run: go mod download
       - run: go build -trimpath -tags production -o build/native-check.exe .
+      - name: Prepare an isolated runner keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/harbor-ci.keychain-db"
+          pass="$(openssl rand -hex 32)"
+          echo "::add-mask::$pass"
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 1800 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
       - name: Verify operating system credentials and protocol
         env:
           HARBOR_KEYRING_TEST: '1'

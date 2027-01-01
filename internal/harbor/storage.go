@@ -54,6 +54,14 @@ func openVault(dir string, ks KeyStore) (*vault, error) {
 		rand.Read(raw)
 		secret = base64.RawStdEncoding.EncodeToString(raw)
 		err = ks.Set(Product, keyName, secret)
+		// Some key stores may acknowledge writes before an access problem is
+		// reported. Do not create a catalog unless the key can be read back.
+		if err == nil {
+			saved, readErr := ks.Get(Product, keyName)
+			if readErr != nil || saved != secret {
+				return nil, fail("locked")
+			}
+		}
 	}
 	key, de := base64.RawStdEncoding.DecodeString(secret)
 	if err != nil || de != nil || len(key) != 32 {
