@@ -70,15 +70,24 @@ func npmEntry(root, name, entry string) (string, error) {
 	if !filepath.IsLocal(bin) {
 		return "", fail("entry")
 	}
-	path, e := filepath.EvalSymlinks(filepath.Join(pkgRoot, bin))
+	// Apply the confinement check relative to an open directory. /var on
+	// macOS and short Windows TEMP aliases resolve to different lexical paths.
+	// Comparing one canonical and one noncanonical path rejects valid files.
+	base, e := os.OpenRoot(root)
 	if e != nil {
 		return "", fail("entry")
 	}
-	relative, e := filepath.Rel(pkgRoot, path)
-	if e != nil || !filepath.IsLocal(relative) {
+	defer base.Close()
+	scope, e := base.OpenRoot(filepath.Join("node_modules", filepath.FromSlash(name)))
+	if e != nil {
 		return "", fail("entry")
 	}
-	return path, nil
+	defer scope.Close()
+	fi, e := scope.Stat(bin)
+	if e != nil || !fi.Mode().IsRegular() {
+		return "", fail("entry")
+	}
+	return filepath.Join(pkgRoot, bin), nil
 }
 func (p Package) launch(dir string, s Server) (Command, error) {
 	if !p.valid() || !idRE.MatchString(s.ID) {

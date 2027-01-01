@@ -19,7 +19,7 @@ import (
 
 const (
 	Product = "MCP Harbor Desktop"
-	Version = "0.3.0"
+	Version = "1.0.0"
 	MaxFile = 4 << 20
 )
 

@@ -110,7 +110,7 @@ func checkOneClient(t *testing.T, id string) {
 	for _, d := range []string{home, dir, config, filepath.Join(home, "temp"), filepath.Join(home, "local")} {
 		check(t, os.MkdirAll(d, 0700))
 	}
-	if (id == "desktop" || id == "vscode-local") && os.Getenv("GITHUB_ACTIONS") != "true" {
+	if (id == "desktop" || id == "vscode-local") && (os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("RUNNER_ENVIRONMENT") != "github-hosted") {
 		t.Fatal("GUI probes require a disposable hosted runner")
 	}
 	roots := map[string]string{
@@ -123,6 +123,27 @@ func checkOneClient(t *testing.T, id string) {
 	if id == "claude" {
 		if bash := os.Getenv("HARBOR_QA_BASH"); bash != "" {
 			roots["CLAUDE_CODE_GIT_BASH_PATH"] = bash
+		}
+	}
+	if id == "gemini" {
+		file := filepath.Join(home, ".gemini", "trustedFolders.json")
+		roots["GEMINI_CLI_TRUSTED_FOLDERS_PATH"] = file
+		writeTest(t, file, encode(map[string]string{dir: "TRUST_FOLDER"}))
+	}
+	if id == "desktop" {
+		// Electron resolves Known Folders with the OS. The fresh, one-job VM
+		// is the isolation boundary. Never open a pre-existing desktop profile.
+		home, config = os.Getenv("USERPROFILE"), os.Getenv("APPDATA")
+		if runtime.GOOS != "windows" || !filepath.IsAbs(home) || !filepath.IsAbs(config) {
+			t.Fatal("missing disposable Windows profile")
+		}
+		for _, root := range []string{config, os.Getenv("LOCALAPPDATA")} {
+			if _, err := os.Lstat(filepath.Join(root, "Claude")); !os.IsNotExist(err) {
+				t.Fatal("expected a clean disposable VM")
+			}
+		}
+		for _, k := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"} {
+			roots[k] = os.Getenv(k)
 		}
 	}
 	adapters := Adapters(home, config, func(k string) string { return roots[k] })
@@ -156,7 +177,19 @@ func checkOneClient(t *testing.T, id string) {
 		if transport == "sse" {
 			handler = mcp.NewSSEHandler(create, nil)
 		}
-		host := httptest.NewServer(handler)
+		host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet || r.Method == http.MethodPost {
+				t.Logf("%s listener received %s", transport, r.Method)
+			}
+			// Legacy servers only accept POST at the session URL advertised
+			// by GET /sse. Allow auto-detecting clients to fall back.
+			if transport == "sse" && r.Method == http.MethodPost && r.URL.RawQuery == "" {
+				w.Header().Set("Allow", "GET")
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			handler.ServeHTTP(w, r)
+		}))
 		defer host.Close()
 		item, err := h.Save(Server{Key: "probe-" + transport, Name: "QA " + transport, Transport: transport, URL: host.URL + "/" + map[string]string{"http": "mcp", "sse": "sse"}[transport]}, true)
 		check(t, err)
@@ -189,7 +222,7 @@ func checkOneClient(t *testing.T, id string) {
 	case "cursor":
 		args = []string{"mcp", "list"}
 	case "desktop":
-		args = []string{"--user-data-dir=" + filepath.Dir(a.Path), "--disable-gpu", "--disable-updates"}
+		args = []string{"--disable-gpu", "--disable-updates"}
 	case "vscode-local":
 		args = []string{"--user-data-dir", filepath.Dir(filepath.Dir(a.Path)), "--extensions-dir", filepath.Join(home, "extensions"), "--disable-telemetry", "--disable-updates", "--add-mcp", `{"name":"qa-append","command":"node","args":["--version"]}`}
 		if cli := os.Getenv("HARBOR_QA_CODE_CLI"); cli != "" {
@@ -220,6 +253,21 @@ func checkOneClient(t *testing.T, id string) {
 			closeJob()
 			_ = child.Process.Kill()
 			_ = child.Wait()
+			t.Logf("desktop process exit code after test: %d", child.ProcessState.ExitCode())
+			for _, root := range []string{config, os.Getenv("LOCALAPPDATA")} {
+				for _, name := range []string{"main.log", "mcp.log", "mcp-server-probe-stdio.log", "claude.log", "window.log"} {
+					path := filepath.Join(root, "Claude", "logs", name)
+					if b, e := os.ReadFile(path); e == nil {
+						low := strings.ToLower(string(b))
+						t.Log("application log found:", name)
+						for _, marker := range []string{"probe-stdio", "mcp", "loading config", "logged out", "not logged", "login", "log in", "logged in", "unauthenticated", "auth", "initializ", "network", "not found", "failed", "error", "started", "disabled", "approval", "migrate", "config", "update", "sign in"} {
+							if strings.Contains(low, marker) {
+								t.Log("application log signal:", marker)
+							}
+						}
+					}
+				}
+			}
 		} else {
 			err = runOwned(child)
 		}
@@ -227,13 +275,13 @@ func checkOneClient(t *testing.T, id string) {
 	}
 	// No client output is published. Summaries are derived from fixed tokens.
 	low := strings.ToLower(output)
-	for _, known := range []string{"not checked", "not trusted", "sign in", "no mcp servers", "authentication required", "not configured", "failed to connect", "no servers", "not logged in", "unknown command", "invalid configuration", "pending approval", "disconnected", "configuration error", "usage:", "not recognized", "is not a valid", "cannot find module", "invalid type"} {
+	for _, known := range []string{"untrusted", "disabled", "not checked", "not trusted", "sign in", "no mcp servers", "authentication required", "not configured", "failed to connect", "no servers", "not logged in", "unknown command", "invalid configuration", "pending approval", "disconnected", "configuration error", "usage:", "not recognized", "is not a valid", "cannot find module", "invalid type"} {
 		if strings.Contains(low, known) {
 			t.Log("client status:", known)
 		}
 	}
 	if err != nil {
-		t.Logf("client command failed (%T)", err)
+		t.Errorf("client command failed (%T)", err)
 	}
 	if id == "vscode-local" {
 		b := testRead(t, a.Path)
@@ -249,6 +297,25 @@ func checkOneClient(t *testing.T, id string) {
 	for _, transport := range a.Transports {
 		methods := qaRecorded(filepath.Join(base, transport+".methods"))
 		parsed := strings.Contains(output, "probe-"+transport)
+		for _, line := range strings.Split(output, "\n") {
+			if !strings.Contains(line, "probe-"+transport) {
+				continue
+			}
+			for _, state := range []string{"disconnected", "connected", "disabled", "enabled", "failed", "timeout"} {
+				if strings.Contains(strings.ToLower(line), state) {
+					t.Logf("%s status: %s", transport, state)
+					break
+				}
+			}
+		}
+		if id != "vscode-local" && id != "vscode" {
+			if !strings.Contains(methods, "initialize") && !strings.Contains(methods, "server/discover") {
+				t.Errorf("%s session handshake missing", transport)
+			}
+			if id != "gemini" && !strings.Contains(methods, "tools/list") {
+				t.Errorf("%s tool discovery missing", transport)
+			}
+		}
 		if parsed || methods != "" {
 			recognized++
 		}
