@@ -1,0 +1,73 @@
+name: Desktop CI
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Linux webview headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-dev libgtk-4-dev pkg-config
+      - name: Windows package tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          go install github.com/tc-hib/go-winres@v0.3.3
+          $archive = Join-Path $env:RUNNER_TEMP "nsis.zip"
+          Invoke-WebRequest "https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'C7D27F780DDB6CFFB4730138CD1591E841F4B7EDB155856901CDF5F214394FA1') { throw "NSIS archive mismatch" }
+          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+          "MAKENSIS=$env:RUNNER_TEMP\nsis-3.11\makensis.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - run: pnpm install --frozen-lockfile
+      - run: go mod download
+      - run: go mod verify
+      - run: pnpm build
+      - run: go vet ./...
+      - run: pnpm coverage
+      - name: Test Go concurrency
+        if: runner.os == 'Linux'
+        run: go test -race -timeout 4m ./internal/harbor
+      - name: Install test browser on runner
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:ui
+      - run: pnpm desktop
+      - if: runner.os == 'Windows'
+        run: pnpm smoke
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node scripts/smoke.mjs build/MCP-Harbor-Desktop-*-linux-*/usr/bin/mcp-harbor
+      - if: runner.os == 'macOS'
+        run: node scripts/smoke.mjs build/MCP-Harbor-Desktop-*-macos-*/"MCP Harbor Desktop.app/Contents/MacOS/Harbor"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            release/
+            build/coverage.txt
+            build/coverage.html
+          retention-days: 14
+          if-no-files-found: error
