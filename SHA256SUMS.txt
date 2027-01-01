@@ -1,0 +1,2 @@
+76c768cfb20b49309de0a5cf83400129bcd1b93d47d59dee8449165f1d468c60  MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
+dc9cdfe3ce3eb20de246eb7e7df748b9821604c67d5ce23ad839fbf38f7069a1  MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip
