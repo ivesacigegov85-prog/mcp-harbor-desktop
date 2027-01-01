@@ -30,7 +30,7 @@ harbor.local/desktop/internal/harbor/commands.go:44:		locate			83.3%
 harbor.local/desktop/internal/harbor/commands.go:54:		resolve			82.4%
 harbor.local/desktop/internal/harbor/commands.go:81:		process			100.0%
 harbor.local/desktop/internal/harbor/commands.go:89:		runOwned		100.0%
-harbor.local/desktop/internal/harbor/commands.go:97:		probe			93.8%
+harbor.local/desktop/internal/harbor/commands.go:97:		probe			87.5%
 harbor.local/desktop/internal/harbor/commands.go:118:		Runtimes		100.0%
 harbor.local/desktop/internal/harbor/commands.go:130:		commandFor		87.5%
 harbor.local/desktop/internal/harbor/commands.go:145:		workDir			90.0%
@@ -74,7 +74,7 @@ harbor.local/desktop/internal/harbor/mcp.go:172:		close			100.0%
 harbor.local/desktop/internal/harbor/mcp.go:182:		inspect			80.4%
 harbor.local/desktop/internal/harbor/mcp.go:277:		validateInput		78.6%
 harbor.local/desktop/internal/harbor/mcp.go:298:		call			84.8%
-harbor.local/desktop/internal/harbor/migration.go:12:		previewMigration	93.1%
+harbor.local/desktop/internal/harbor/migration.go:12:		previewMigration	89.7%
 harbor.local/desktop/internal/harbor/model.go:26:		newID			100.0%
 harbor.local/desktop/internal/harbor/model.go:27:		digest			100.0%
 harbor.local/desktop/internal/harbor/model.go:28:		now			100.0%
@@ -128,4 +128,4 @@ harbor.local/desktop/internal/harbor/storage.go:106:		load			80.0%
 harbor.local/desktop/internal/harbor/storage.go:121:		log			100.0%
 harbor.local/desktop/internal/harbor/storage.go:129:		events			80.0%
 harbor.local/desktop/internal/harbor/storage.go:150:		keys			83.3%
-total:								(statements)		85.8%
+total:								(statements)		85.7%

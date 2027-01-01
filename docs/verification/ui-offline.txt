@@ -1,8 +1,8 @@
 Running 3 tests using 1 worker
 
   -  1 tests\online.spec.ts:3:1 › official catalog to real dependency checks, cancel before installation
-  ok 2 tests\recovery.spec.ts:4:1 › operator approval, real subprocess recovery, snapshots and secret-free export (7.2s)
-  ok 3 tests\ui.spec.ts:3:1 › desktop workflows against the isolated Go backend (12.6s)
+  ok 2 tests\recovery.spec.ts:4:1 › operator approval, real subprocess recovery, snapshots and secret-free export (8.7s)
+  ok 3 tests\ui.spec.ts:3:1 › desktop workflows against the isolated Go backend (27.9s)
 
   1 skipped
-  2 passed (24.7s)
+  2 passed (44.9s)

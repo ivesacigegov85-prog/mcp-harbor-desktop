@@ -7,7 +7,7 @@ Windows 10 Pro x64, build 19045, with WebView2. Build tools were Go 1.27.5, Node
 | Check / 检查项 | Observed result / 结果 | Evidence / 记录 |
 | --- | --- | --- |
 | Offline Go core / 离线核心 | **84.7%** statement coverage, 80% gate passed | [Per-function coverage](verification/coverage-offline.txt) |
-| Go core with optional checks / 含可选集成 | **27** top-level tests passed, including five protocol cases under one test. **85.8%** statement coverage | [Test output](verification/core-tests.txt) · [Coverage](verification/coverage.txt) |
+| Go core with optional checks / 含可选集成 | **28** top-level tests passed, including five protocol cases under one test. **85.7%** statement coverage | [Test output](verification/core-tests.txt) · [Coverage](verification/coverage.txt) |
 | Go concurrency / 并发 | Race detector passed on Windows x64 with LLVM-MinGW clang | [Core tests](../internal/harbor/) |
 | Renderer, offline / 离线界面 | 2 passed, 1 online check skipped | [Output](verification/ui-offline.txt) |
 | Renderer, connected / 联网界面 | 3 passed, including live Registry lookup and cancellation at review | [Output](verification/ui-tests.txt) |
@@ -32,11 +32,14 @@ Windows 安装程序在带空格的临时路径使用 `/S /ISOLATED` 测试，�
 ## Protocol and service verification · 协议与服务
 
 - The [protocol suite](../internal/harbor/mcp_test.go) used actual child processes or local HTTP listeners and the official Go SDK. It covered stdio and Streamable HTTP with `2026-07-28`, plus legacy stdio, session-based HTTP and SSE with `2025-11-25`. Toolbox returned 4 tools, 1 resource and 1 prompt in each case. The Playground exercised input validation, approval, response display, resource reading and prompt retrieval.
-- An opt-in connection to the public [OpenAI Docs MCP](https://developers.openai.com/learn/docs-mcp) negotiated `2026-07-28` and listed 5 tools. One captured listing took 289 ms. This is a single observation. No remote tool was invoked.
+- An opt-in connection to the public [OpenAI Docs MCP](https://developers.openai.com/learn/docs-mcp) negotiated `2026-07-28` and listed 5 tools. One captured listing took 299 ms. This is a single observation. No remote tool was invoked.
+- The [Python check](../internal/harbor/wheel_test.go) generated its own wheel, created a virtual environment using Python 3.12.14 and installed the local file with pip and no index access. After explicit approval the console entry launched the bundled server, discovered four tools, one resource and one prompt, stopped and removed the managed environment. This run used pip. The uv branch remains unverified.
 - The [official Registry](https://modelcontextprotocol.io/registry/about) returned `io.github.modelcontextprotocol/server-filesystem` v2.6.0 and package `@modelcontextprotocol/server-filesystem` with a Node requirement of `>=24` at test time. Public metadata can change. The browser test stopped before the external install. The [installer test](../internal/harbor/install_test.go) installed and ran a project-owned local npm fixture, rejected unapproved or reused plans, checked failure recovery and removed managed files. No external package or Docker image was installed by these checks.
 - The [desktop UI test](../tests/ui.spec.ts) used Chromium with a separate Go host and real temporary storage. It covered all eight views at 760, 840, 1024 and 1440 pixels, two themes, two languages, event search, approval, client preview and restore, Doctor, snapshots and migration. [Recovery](../tests/recovery.spec.ts) covered a failed start, return to working settings and omission of protected values. The harness is excluded from release builds.
 
-实测采用真实协议对端。在线测试只获取公开元数据和能力清单。未验证任意第三方服务的正确性、交互式 OAuth、真实 PyPI 或 Docker 安装、新设备的全自动运行环境重建。外部命令、依赖和授权仍需要用户核对。
+实测采用真实协议对端。在线测试只获取公开元数据和能力清单。npm 与 Python 安装测试均使用项目自制的离线包，未从公共包源安装第三方服务。尚未验证 uv、Docker 镜像安装、交互式 OAuth 或在另一台设备完整重建运行环境。外部命令、依赖和授权仍需要用户核对。
+
+The source zip was extracted to a separate directory with spaces in the path. A frozen pnpm install, production build, Go vet, core tests and offline UI checks passed there. After restricting Tailwind scanning to the renderer, all seven embedded UI resources in the two builds matched by SHA-256. The developer build needs access to missing dependency metadata on first use. Installing the packaged app does not require pnpm.
 
 ## Client files and credentials · 客户端及凭据
 
@@ -63,15 +66,16 @@ pnpm run test:ui
 pnpm desktop
 ```
 
-On Windows run `pnpm smoke` after packaging. The following PowerShell example opts into public network requests, a temporary credential-store round trip and execution of a local Codex CLI. Set only the flags relevant to the test environment, in a disposable shell. The optional combination assumes all three are available.
+On Windows run `pnpm smoke` after packaging. The following PowerShell example opts into public network requests, a temporary credential-store round trip, execution of a local Codex CLI and a disposable Python environment. Set only the flags relevant to the test environment, in a disposable shell. For the Python check use Python 3.9+ with venv and pip or uv.
 
 ```powershell
 $env:HARBOR_LIVE = '1'
 $env:HARBOR_KEYRING_TEST = '1'
 $env:HARBOR_CODEX_TEST = '1'
-go test -count=1 -timeout=180s -v '-coverprofile=build/all.cover' ./internal/harbor
+$env:HARBOR_PYTHON_TEST = '1'
+go test -count=1 -timeout=300s -v '-coverprofile=build/all.cover' ./internal/harbor
 go tool cover '-func=build/all.cover'
 pnpm run test:ui
 ```
 
-可选项会访问公开服务、在系统凭据库中创建并删除独立测试项、运行已安装的 Codex CLI。默认离线回归不启用这些选项。对外发布前应在每个声明支持的平台重新执行完整验证，记录具体的应用版本、系统版本、签名、安装、托盘、升级、回滚和卸载结果。
+可选项会访问公开服务、在系统凭据库中创建并删除独立测试项、运行已安装的 Codex CLI 或创建临时 Python 虚拟环境。默认离线回归不启用这些选项。对外发布前应在每个声明支持的平台重新执行完整验证，记录具体的应用版本、系统版本、签名、安装、托盘、升级、回滚和卸载结果。

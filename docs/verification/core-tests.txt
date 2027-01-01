@@ -1,30 +1,30 @@
 === RUN   TestConfigRoundTrip
---- PASS: TestConfigRoundTrip (1.86s)
+--- PASS: TestConfigRoundTrip (1.50s)
 === RUN   TestConflictsAndDrift
---- PASS: TestConflictsAndDrift (0.39s)
+--- PASS: TestConflictsAndDrift (0.27s)
 === RUN   TestMultiFilePreflight
---- PASS: TestMultiFilePreflight (0.09s)
+--- PASS: TestMultiFilePreflight (0.08s)
 === RUN   TestEncryptedCatalog
---- PASS: TestEncryptedCatalog (0.18s)
+--- PASS: TestEncryptedCatalog (0.16s)
 === RUN   TestLifecycleAndRollback
---- PASS: TestLifecycleAndRollback (2.15s)
+--- PASS: TestLifecycleAndRollback (0.90s)
 === RUN   TestProfilesAndMigration
---- PASS: TestProfilesAndMigration (0.38s)
+--- PASS: TestProfilesAndMigration (0.32s)
 === RUN   TestPolicy
 --- PASS: TestPolicy (0.00s)
 === RUN   TestDispatchAndDoctor
---- PASS: TestDispatchAndDoctor (9.60s)
+--- PASS: TestDispatchAndDoctor (2.38s)
 === RUN   TestDirectoryFiltersAndCache
---- PASS: TestDirectoryFiltersAndCache (0.21s)
+--- PASS: TestDirectoryFiltersAndCache (0.15s)
 === RUN   TestRequirements
---- PASS: TestRequirements (0.25s)
+--- PASS: TestRequirements (0.21s)
 === RUN   TestManagedEntryAndCleanup
---- PASS: TestManagedEntryAndCleanup (0.09s)
+--- PASS: TestManagedEntryAndCleanup (0.08s)
 === RUN   TestApprovalAndInstalledUpdate
---- PASS: TestApprovalAndInstalledUpdate (7.67s)
+--- PASS: TestApprovalAndInstalledUpdate (5.98s)
 === RUN   TestLiveRegistry
     install_test.go:241: registry=MCP Registry name=io.github.modelcontextprotocol/server-filesystem version=2.6.0 package=@modelcontextprotocol/server-filesystem engine=>=24
---- PASS: TestLiveRegistry (2.40s)
+--- PASS: TestLiveRegistry (2.42s)
 === RUN   TestEndToEnd
 === RUN   TestEndToEnd/stdio
     mcp_test.go:97: protocol=2026-07-28 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
@@ -36,41 +36,44 @@
     mcp_test.go:97: protocol=2025-11-25 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
 === RUN   TestEndToEnd/sse
     mcp_test.go:97: protocol=2025-11-25 server=harbor-toolbox version=0.3.0 tools=4 resources=1 prompts=1
---- PASS: TestEndToEnd (0.68s)
-    --- PASS: TestEndToEnd/stdio (0.19s)
-    --- PASS: TestEndToEnd/legacy (0.22s)
-    --- PASS: TestEndToEnd/http (0.14s)
-    --- PASS: TestEndToEnd/http-session (0.07s)
-    --- PASS: TestEndToEnd/sse (0.06s)
+--- PASS: TestEndToEnd (0.27s)
+    --- PASS: TestEndToEnd/stdio (0.08s)
+    --- PASS: TestEndToEnd/legacy (0.09s)
+    --- PASS: TestEndToEnd/http (0.04s)
+    --- PASS: TestEndToEnd/http-session (0.03s)
+    --- PASS: TestEndToEnd/sse (0.02s)
 === RUN   TestMigrationChecklist
---- PASS: TestMigrationChecklist (0.39s)
+--- PASS: TestMigrationChecklist (0.46s)
 === RUN   TestManagedChildCleanup
---- PASS: TestManagedChildCleanup (0.43s)
+--- PASS: TestManagedChildCleanup (0.18s)
 === RUN   TestDoctorGuards
---- PASS: TestDoctorGuards (3.31s)
+--- PASS: TestDoctorGuards (2.08s)
 === RUN   TestSecretLauncher
---- PASS: TestSecretLauncher (0.44s)
+--- PASS: TestSecretLauncher (0.27s)
 === RUN   TestScopedHeadersAndRedirects
 --- PASS: TestScopedHeadersAndRedirects (0.00s)
 === RUN   TestSystemVault
     safety_test.go:213: Native credential round trip and --launch binding verified on windows
---- PASS: TestSystemVault (1.25s)
+--- PASS: TestSystemVault (0.58s)
 === RUN   TestCompensatingRestore
---- PASS: TestCompensatingRestore (0.64s)
+--- PASS: TestCompensatingRestore (0.31s)
 === RUN   TestJSONCEmptyRootAndComment
---- PASS: TestJSONCEmptyRootAndComment (0.16s)
+--- PASS: TestJSONCEmptyRootAndComment (0.06s)
 === RUN   TestImportNormalizesOptionalArrays
 --- PASS: TestImportNormalizesOptionalArrays (0.00s)
 === RUN   TestWorkingDirectories
---- PASS: TestWorkingDirectories (0.02s)
+--- PASS: TestWorkingDirectories (0.01s)
 === RUN   TestRefreshLive
---- PASS: TestRefreshLive (0.27s)
+--- PASS: TestRefreshLive (0.17s)
 === RUN   TestCodexCLI
     verification_test.go:183: Installed Codex CLI parsed stdio and Streamable HTTP. Exact restore passed.
---- PASS: TestCodexCLI (3.41s)
+--- PASS: TestCodexCLI (2.96s)
 === RUN   TestLiveDocsMCP
-    verification_test.go:200: remote OpenAI Docs MCP protocol=2026-07-28, tools=5, list latency=289ms
---- PASS: TestLiveDocsMCP (1.25s)
+    verification_test.go:200: remote OpenAI Docs MCP protocol=2026-07-28, tools=5, list latency=299ms
+--- PASS: TestLiveDocsMCP (1.55s)
+=== RUN   TestPythonLocalWheel
+    wheel_test.go:102: Local wheel, virtual environment, MCP discovery and removal passed. Protocol 2026-07-28, 4 tools.
+--- PASS: TestPythonLocalWheel (40.87s)
 PASS
-coverage: 85.8% of statements
-ok  	harbor.local/desktop/internal/harbor	38.214s	coverage: 85.8% of statements
+coverage: 85.7% of statements
+ok  	harbor.local/desktop/internal/harbor	64.971s	coverage: 85.7% of statements

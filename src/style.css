@@ -1,5 +1,6 @@
-@import 'tailwindcss';
-@source "./";
+@import 'tailwindcss' source(none);
+@source "./**/*.{tsx,ts}";
+@source "../index.html";
 @font-face {
   font-family: 'Inter Variable';
   src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
