@@ -1,0 +1,12 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+ <title>MCP Harbor</title>
+ <defs>
+  <linearGradient id="sea" x1="12" y1="4" x2="103" y2="123" gradientUnits="userSpaceOnUse"><stop stop-color="#3988FF"/><stop offset=".62" stop-color="#205BF1"/><stop offset="1" stop-color="#1839C8"/></linearGradient>
+  <linearGradient id="wake" x1="11" y1="83" x2="111" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="#6CFFEB"/><stop offset="1" stop-color="#41CAFF"/></linearGradient>
+ </defs>
+ <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#sea)"/>
+ <path d="M65 17c1.3-1.7 4-.8 4 1.4v53.2C49.7 62.6 33 66.1 20 74L65 17Z" fill="#fff"/>
+ <path d="M78 32.8c0-1.7 2.3-2.2 3-.6l24 42c-9.1 4.5-16 5-27-.1V32.8Z" fill="#BEEAFF"/>
+ <path d="M15 89c18.8-17.2 35.6-17.5 53-9.2 18.8 8.9 29.5 8.8 45-.6-9.4 19.9-25.2 25.8-48.8 14.6C47.7 86 36.3 83.9 15 89Z" fill="#fff"/>
+ <path d="M26.5 97.1c14.4-5.8 25.9-2.3 35.9 2.3 12 5.7 19 6.8 27 5.6-10.5 7.5-21.5 8-35 1.8-10.6-4.8-17-8.7-27.9-9.7Z" fill="url(#wake)"/>
+</svg>

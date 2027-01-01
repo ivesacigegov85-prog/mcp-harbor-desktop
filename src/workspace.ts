@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react'
+import { type View, type Page, type Prefs, type Sample, type Server, type Report } from './api'
+import type { Translate } from './i18n'
+export interface Callout {
+  title: string
+  body: ReactNode
+  danger?: boolean
+  label?: string
+}
+export interface Editor {
+  server: Server
+  install?: boolean
+  requirements?: string
+  source?: string
+  requiredArgs?: number
+}
+export type Action = 'start' | 'restart' | 'stop' | 'check' | 'remove' | 'rollback'
+export interface AppState {
+  t: Translate
+  view: View
+  page: Page
+  samples: Sample[]
+  report?: Report
+  doctorBusy: boolean
+  focus: string
+  setFocus: (id: string) => void
+  navigate: (page: Page, id?: string) => void
+  notify: (text: string, bad?: boolean) => void
+  error: (e: unknown) => void
+  confirm: (data: Callout) => Promise<boolean>
+  edit: (args?: Editor) => void
+  refresh: () => Promise<void>
+  prefs: (prefs: Partial<Prefs>) => Promise<void>
+  changeProfile: (id: string) => Promise<void>
+  run: (action: Action, s: Server | Server[]) => Promise<boolean>
+  doctor: () => Promise<void>
+  update: () => Promise<void>
+  updating: boolean
+}

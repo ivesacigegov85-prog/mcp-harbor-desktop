@@ -1,0 +1,10 @@
+Package: mcp-harbor
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: MCP Harbor Desktop contributors <ivesacigegov85-prog@users.noreply.github.com>
+Section: utils
+Priority: optional
+Depends: libgtk-4-1, libwebkitgtk-6.0-4, dbus
+Recommends: gnome-keyring
+Description: Local desktop manager for Model Context Protocol servers
+ Inspect MCP servers, diagnose failures and manage AI client configuration.

@@ -1,0 +1,615 @@
+import { useEffect, useState } from 'react'
+import { templates } from './extensions'
+import {
+  Search,
+  Star,
+  Clock3,
+  Cloud,
+  Boxes,
+  BookOpen,
+  Code2,
+  Database,
+  Globe,
+  ExternalLink,
+  ArrowRight,
+  Plus,
+  Check,
+  Package,
+  FileText,
+  ChevronRight,
+  RefreshCw,
+} from 'lucide-react'
+import {
+  api,
+  type Artifact,
+  type Catalog,
+  type Field as VarField,
+  type Listing,
+  type Remote,
+  type Requirements,
+  type Server,
+  uid,
+  empty,
+  stamp,
+  openLink,
+} from './api'
+import {
+  Btn,
+  useApp,
+  Info,
+  Empty,
+  SearchBox,
+  Spinner,
+  Heading,
+  Section,
+  Tabs,
+  Modal,
+  ErrorBox,
+} from './ui'
+
+const catalogGroups = [
+  ['all', '全部', 'All', ''],
+  ['dev', '开发', 'Development', 'developer|code|github|gitlab|software|debug|repository|api\\b'],
+  ['data', '数据', 'Data', 'query|database|analysis|analytics|sql|warehouse'],
+  ['web', '浏览器', 'Web', 'browser|crawl|scrap|web|playwright'],
+  ['docs', '文档', 'Docs', 'document|docs|knowledge|search|files?|pdf'],
+  ['cloud', '云服务', 'Cloud', 'cloud|infrastructure|aws|deploy|kubernetes'],
+] as const
+function category(x: Listing) {
+  return catalogGroups.slice(1).filter((g) => new RegExp(g[3], 'i').test(x.name + ' ' + x.description))
+}
+function friendly(x: Listing) {
+  return x.title || x.name.split('/').at(-1) || x.name
+}
+function options(item: Listing) {
+  const packages = (item.packages || []).filter(
+    (p) => ['npm', 'pypi', 'oci'].includes(p.registryType) && p.transport?.type === 'stdio',
+  )
+  const remotes = (item.remotes || []).filter((p) => ['streamable-http', 'sse'].includes(p.type))
+  return [...packages, ...remotes]
+}
+function versionInfo(p: Artifact) {
+  let v = p.version,
+    name = p.identifier
+  if (p.registryType === 'oci' && name.lastIndexOf(':') > name.lastIndexOf('/')) {
+    const n = name.lastIndexOf(':')
+    v = name.slice(n + 1)
+    name = name.slice(0, n)
+  }
+  return { kind: p.registryType as NonNullable<Server['package']>['kind'], version: v || '', name }
+}
+function details(s: Listing, p: Artifact | Remote) {
+  const local = 'registryType' in p
+  const fields: VarField[] = local ? p.environmentVariables || [] : p.headers || []
+  const args = local ? p.packageArguments || [] : []
+  const draft: Server = {
+    ...empty,
+    name: friendly(s),
+    key: uid(s.name.split('/').at(-1) ?? s.name),
+    origin: s.name,
+    transport: local ? 'stdio' : p.type === 'sse' ? 'sse' : 'http',
+    url: local ? '' : p.url,
+    package: local ? { ...versionInfo(p), origin: s.name } : undefined,
+    vars: fields.map((f) => ({ name: f.name, required: !!f.isRequired })),
+    args: args.flatMap((a) =>
+      a.value && !a.isSecret && !a.value.includes('{')
+        ? [...(a.type === 'named' && a.name ? [a.name] : []), a.value]
+        : [],
+    ),
+  }
+  return {
+    server: draft,
+    install: local,
+    requirements: args
+      .map((a) => (a.isRequired ? '* ' : '') + (a.name || a.valueHint || '') + ' ' + a.description)
+      .join(' · '),
+    requiredArgs: args.filter((a) => a.isRequired).length,
+  }
+}
+function Detail({ item, close, source }: { item: Listing; close: () => void; source: string }) {
+  const { t, edit, view, navigate } = useApp()
+  const [index, setIndex] = useState(0)
+  const [repo, setRepo] = useState({ license: item.license, stars: item.stars })
+  const [meta, setMeta] = useState<Requirements>()
+  const opts = options(item),
+    p = opts[index]
+  const pkg = p && 'registryType' in p ? p : null
+  const data = p ? details(item, p) : undefined
+  const active = view.servers.find((s) => s.origin === item.name)
+  const blocked =
+    pkg &&
+    ((pkg.runtimeArguments || []).some((a) => a.isRequired) ||
+      (pkg.packageArguments || []).some((a) => a.isSecret) ||
+      (!!pkg.registryBaseUrl &&
+        ![
+          'https://registry.npmjs.org',
+          'https://pypi.org',
+          'https://registry.npmjs.org/',
+          'https://pypi.org/',
+          'https://pypi.org/simple',
+          'https://docker.io',
+          'https://ghcr.io',
+          'https://registry-1.docker.io',
+        ].includes(pkg.registryBaseUrl)))
+  useEffect(() => {
+    if (item.repository.url && repo.stars == null)
+      void api<typeof repo>('repository', { input: item.repository.url })
+        .then(setRepo)
+        .catch(() => {})
+  }, [item])
+  useEffect(() => {
+    let valid = true
+    setMeta(undefined)
+    if (data?.server.package)
+      void api<Requirements>('metadata', { server: data.server })
+        .then((v) => {
+          if (valid) setMeta(v)
+        })
+        .catch(() => {})
+    return () => {
+      valid = false
+    }
+  }, [index, item])
+  const unknown = t('未提供', 'Not reported')
+  return (
+    <Modal
+      title={friendly(item)}
+      subtitle={item.name}
+      close={close}
+      footer={
+        <>
+          {item.repository.url && (
+            <Btn onClick={() => openLink(item.repository.url)}>
+              <ExternalLink />
+              {t('项目仓库', 'Repository')}
+            </Btn>
+          )}
+          {active ? (
+            <Btn className="primary" onClick={() => navigate('servers', active.id)}>
+              {t('查看服务', 'View server')}
+            </Btn>
+          ) : (
+            <Btn
+              className="primary"
+              disabled={!data || !!blocked}
+              onClick={() => {
+                if (data) {
+                  close()
+                  edit(data)
+                }
+              }}
+            >
+              {pkg ? t('配置安装', 'Set up install') : t('配置连接', 'Set up connection')}
+              <ArrowRight />
+            </Btn>
+          )}
+        </>
+      }
+    >
+      <p>{item.description}</p>
+      <dl className="facts">
+        <div>
+          <dt>{t('来源', 'Source')}</dt>
+          <dd>{source}</dd>
+        </div>
+        <div>
+          <dt>{t('目录最新版本', 'Latest in registry')}</dt>
+          <dd>{item.version}</dd>
+        </div>
+        <div>
+          <dt>{t('许可证', 'License')}</dt>
+          <dd>{repo.license || meta?.license || unknown}</dd>
+        </div>
+        <div>
+          <dt>GitHub stars</dt>
+          <dd>{repo.stars?.toLocaleString() ?? unknown}</dd>
+        </div>
+        <div>
+          <dt>{t('支持平台', 'Platforms')}</dt>
+          <dd>{meta?.platforms?.join(', ') || unknown}</dd>
+        </div>
+        <div>
+          <dt>{t('运行要求', 'Requires')}</dt>
+          <dd>
+            {pkg
+              ? (pkg.registryType === 'pypi'
+                  ? 'Python'
+                  : pkg.registryType === 'npm'
+                    ? 'Node.js + npm'
+                    : 'Docker') +
+                ' ' +
+                (meta?.engine || '')
+              : p
+                ? t('网络连接', 'Network access')
+                : unknown}
+          </dd>
+        </div>
+      </dl>
+      {opts.length ? (
+        <>
+          <h3>{t('选择安装或连接方式', 'Choose a package or endpoint')}</h3>
+          <div className="option-list">
+            {opts.map((a, i) => (
+              <button key={i} className={i === index ? 'chosen' : ''} onClick={() => setIndex(i)}>
+                <span className="tag">{'registryType' in a ? a.registryType : a.type}</span>
+                <span>{'registryType' in a ? a.identifier + ' ' + (a.version ?? '') : a.url}</span>
+                {index === i && <Check />}
+              </button>
+            ))}
+          </div>
+          {data?.server.vars.map((v) => (
+            <div className="flex items-center gap-2" key={v.name}>
+              <span className="tag">{v.name}</span>
+              {v.required ? t('必填', 'Required') : t('选填', 'Optional')}
+            </div>
+          ))}
+          {data?.requirements && <p>{data.requirements}</p>}
+        </>
+      ) : null}
+      {(!opts.length || blocked) && (
+        <Info warn>
+          {t(
+            '该包使用自定义源、运行参数或暂不支持的格式。请核对上游安装文档后手动添加。',
+            'This format, source or runtime argument requires manual setup. Check the publisher’s instructions.',
+          )}
+        </Info>
+      )}
+      {active && view.stats[active.id].state === 'running' ? (
+        <Btn onClick={() => navigate('playground', active.id)}>
+          {t('查看实际工具列表', 'Open live tools')}
+        </Btn>
+      ) : (
+        <Info>
+          {t(
+            '工具列表由服务在连接时提供。目录记录不代表安全认证。',
+            'Tools are listed by the connected server. A directory entry does not certify safety.',
+          )}
+        </Info>
+      )}
+    </Modal>
+  )
+}
+export function Discover() {
+  const { t, view, refresh, notify, error, edit, navigate } = useApp()
+  const [query, setQuery] = useState(''),
+    [tab, setTab] = useState<'browse' | 'popular' | 'local'>('browse')
+  const [loading, setLoading] = useState(false),
+    [result, setResult] = useState<Catalog>(),
+    [selected, setSelected] = useState<Listing>()
+  const [err, setErr] = useState<unknown>(),
+    [filter, setFilter] = useState('all'),
+    [term, setTerm] = useState('')
+  const [sources, setSources] = useState<string[]>(['official']),
+    [source, setSource] = useState('official')
+  useEffect(() => {
+    void api<string[]>('sources').then(setSources).catch(error)
+  }, [])
+  async function search(q: string, next = false, popular = false) {
+    if (loading) return
+    setTerm(q)
+    setQuery(q)
+    setLoading(true)
+    setErr(undefined)
+    setTab(popular ? 'popular' : 'browse')
+    if (!next) setResult(undefined)
+    try {
+      const page = await api<Catalog>('search', {
+        input: q,
+        source,
+        cursor: next ? result?.cursor : '',
+        popular,
+      })
+      setResult(
+        next && result
+          ? {
+              ...page,
+              items: [
+                ...result.items,
+                ...page.items.filter((p) => !result.items.some((x) => p.name === x.name)),
+              ],
+            }
+          : page,
+      )
+    } catch (e) {
+      setErr(e)
+    } finally {
+      setLoading(false)
+    }
+  }
+  const builtins = [
+    [
+      'toolbox',
+      'Harbor Toolbox',
+      t(
+        '格式化 JSON、文本统计、URL 编码和世界时间。',
+        'Format JSON, analyze text, encode URLs and read the time.',
+      ),
+      Boxes,
+    ],
+    [
+      'clock',
+      'World Clock',
+      t('查询 IANA 时区中的实时时间。', 'Get the time in an IANA time zone.'),
+      Clock3,
+    ],
+    [
+      'text',
+      'Text Studio',
+      t('本地文本计数、校验 JSON 和编码。', 'Local text metrics, JSON validation and encoding.'),
+      FileText,
+    ],
+  ] as const
+  async function add(name: string) {
+    try {
+      await api('builtin', { name })
+      await refresh()
+      notify(t('已添加到我的服务', 'Added to My Servers'))
+    } catch (e) {
+      error(e)
+    }
+  }
+  const filtered =
+    result?.items.filter(
+      (item) => filter === 'all' || category(item).some((row) => row[0] === filter),
+    ) || []
+  return (
+    <>
+      <Heading
+        title={t('发现服务', 'Discover')}
+        sub={t(
+          '按需查询公开目录，或使用离线内置服务。',
+          'Search the public directory on demand or use built-in servers offline.',
+        )}
+      >
+        <Btn onClick={() => edit()}>
+          <Plus />
+          {t('手动添加', 'Add manually')}
+        </Btn>
+      </Heading>
+      <div className="toolbar">
+        <Tabs
+          value={tab}
+          choices={[
+            ['browse', t('官方目录', 'Registry')],
+            ['popular', t('热门服务', 'Popular')],
+            ['local', t('离线服务', 'Built-in')],
+          ]}
+          onChange={(v: typeof tab) => {
+            if (loading) return
+            setTab(v)
+            setErr(undefined)
+            setFilter('all')
+            setResult(undefined)
+            if (v === 'popular') void search('', false, true)
+          }}
+        />
+        {sources.length > 1 && (
+          <select
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value)
+              setResult(undefined)
+            }}
+          >
+            {sources.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {tab === 'browse' && (
+        <section className="card discovery">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void search(query)
+            }}
+            className="search-form"
+          >
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t(
+                '搜索 MCP Registry，例如 filesystem',
+                'Search MCP Registry, e.g. filesystem',
+              )}
+            />
+            <Btn type="submit" className="primary" disabled={loading}>
+              {loading ? <Spinner /> : <Search />}
+              {t('搜索', 'Search')}
+            </Btn>
+          </form>
+          <div className="suggestions">
+            <span>{t('快速搜索', 'Try')}</span>
+            {['filesystem', 'playwright', 'context7', 'github', 'postgres'].map((x) => (
+              <button key={x} onClick={() => search(x)}>
+                {x}
+              </button>
+            ))}
+            <button onClick={() => search('')}>{t('全部', 'Browse all')} →</button>
+          </div>
+        </section>
+      )}
+      {tab === 'popular' && (
+        <Info>
+          {t(
+            '在 8 个预选的官方目录标识中，按实际获取的 GitHub 仓库星标排序。仅显示返回有效数据的仓库，星标不代表下载量。',
+            'Ranks a sample of 8 registry IDs by current GitHub repository stars. Only verified counts appear. Stars do not measure downloads.',
+          )}
+        </Info>
+      )}
+      <ErrorBox error={err} />
+      {loading && !result && (
+        <div className="loading">
+          <Spinner />
+          {t('读取目录…', 'Loading registry…')}
+        </div>
+      )}
+      {result && tab !== 'local' ? (
+        <>
+          <div className="toolbar result-meta">
+            <button className="link" onClick={() => openLink(result.link)}>
+              {result.source}
+              <ExternalLink />
+            </button>
+            <small>
+              {result.cached ? t('离线缓存', 'Offline cache') : t('获取时间', 'Fetched')} ·{' '}
+              {stamp(result.fetched, true)}
+            </small>
+          </div>
+          <div className="filter-row">
+            {catalogGroups.map(([k, zh, en]) => (
+              <button className={filter === k ? 'selected' : ''} key={k} onClick={() => setFilter(k)}>
+                {t(zh, en)}
+              </button>
+            ))}
+          </div>
+          <div className="catalog">
+            {filtered.map((x) => {
+              const cats = category(x)
+              const Icon =
+                (
+                  { dev: Code2, data: Database, docs: BookOpen, web: Globe, cloud: Cloud } as Record<
+                    string,
+                    typeof Cloud
+                  >
+                )[cats[0]?.[0]] || Package
+              return (
+                <button key={x.name} className="card listing" onClick={() => setSelected(x)}>
+                  <div className="flex gap-3 items-center">
+                    <span className="tile blue">
+                      <Icon />
+                    </span>
+                    <div className="min-w-0">
+                      <h3>{friendly(x)}</h3>
+                      <small>{x.name}</small>
+                    </div>
+                  </div>
+                  <p>{x.description}</p>
+                  <div className="checks">
+                    {[
+                      ...new Set([
+                        ...(x.packages || []).map((p) => p.registryType),
+                        ...(x.remotes || []).map((r) => r.type),
+                      ]),
+                    ]
+                      .slice(0, 2)
+                      .map((v) => (
+                        <span className="tag" key={v}>
+                          {v}
+                        </span>
+                      ))}
+                    {x.stars != null ? (
+                      <small className="flex gap-1 items-center">
+                        <Star />
+                        {x.stars.toLocaleString()}
+                      </small>
+                    ) : (
+                      <small>{x.version}</small>
+                    )}
+                    <ChevronRight />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          {!filtered.length && (
+            <Empty
+              title={t('没有匹配的目录记录', 'No matching entries')}
+              info={t(
+                '分类根据本页描述推断。换一个关键词或加载下一页。',
+                'Filters use keywords in the loaded entries. Try another search or page.',
+              )}
+            />
+          )}
+          {!!result.cursor && (
+            <div className="center">
+              <Btn disabled={loading} onClick={() => search(term, true)}>
+                {loading ? <Spinner /> : <RefreshCw />}
+                {t('加载更多', 'Load more')}
+              </Btn>
+            </div>
+          )}
+        </>
+      ) : (
+        !loading && (
+          <Section
+            title={t('内置服务', 'Built-in servers')}
+            action={
+              <span className="mini muted">
+                {t('离线可用 · 无需安装依赖', 'Offline · No dependencies')}
+              </span>
+            }
+          >
+            {builtins.map(([id, name, description, Icon]) => {
+              const s = view.servers.find((v) => v.builtin === id)
+              return (
+                <div className="native-row" key={id}>
+                  <span className="tile blue">
+                    <Icon />
+                  </span>
+                  <div className="flex-1">
+                    <h3>{name}</h3>
+                    <p>{description}</p>
+                  </div>
+                  <Btn onClick={() => (s ? navigate('servers', s.id) : add(id))}>
+                    {s ? (
+                      <>
+                        <Check />
+                        {t('已添加', 'Added')}
+                      </>
+                    ) : (
+                      <>
+                        <Plus />
+                        {t('添加', 'Add')}
+                      </>
+                    )}
+                  </Btn>
+                </div>
+              )
+            })}
+          </Section>
+        )
+      )}
+      {tab === 'browse' && !result && !loading && (
+        <p className="footnote">
+          {t(
+            '搜索时只发送关键词和翻页标识。打开详情后会向 GitHub 或相应包源获取元数据。',
+            'Search sends your keywords and page cursor. Details may request metadata from GitHub or a package registry.',
+          )}
+        </p>
+      )}
+      {tab === 'browse' && !result && !loading && !err && templates.length > 0 && (
+        <Section
+          title={t('远程服务模板', 'Remote templates')}
+          action={<small>{t('启动时才会连接', 'Connects only when started')}</small>}
+        >
+          {templates.map(({ server, description, documentation }) => {
+            const existing = view.servers.find((s) => s.url === server.url)
+            return (
+              <div className="native-row" key={server.key}>
+                <span className="tile blue">
+                  <BookOpen />
+                </span>
+                <div className="flex-1">
+                  <h3>{server.name}</h3>
+                  <p>{t(...description)}</p>
+                </div>
+                <Btn className="link" onClick={() => openLink(documentation)}>
+                  <ExternalLink />
+                  {t('来源', 'Source')}
+                </Btn>
+                <Btn onClick={() => (existing ? navigate('servers', existing.id) : edit({ server }))}>
+                  {existing ? t('查看服务', 'View server') : t('配置连接', 'Set up connection')}
+                </Btn>
+              </div>
+            )
+          })}
+        </Section>
+      )}
+      {selected && (
+        <Detail item={selected} source={result?.source || source} close={() => setSelected(undefined)} />
+      )}
+    </>
+  )
+}

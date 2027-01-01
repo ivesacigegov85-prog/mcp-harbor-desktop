@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=MCP Harbor Desktop
+Comment=Manage local and remote MCP servers
+Comment[zh_CN]=管理本地和远程 MCP 服务
+Type=Application
+Exec=mcp-harbor
+Icon=mcp-harbor
+Terminal=false
+Categories=Development;Utility;
