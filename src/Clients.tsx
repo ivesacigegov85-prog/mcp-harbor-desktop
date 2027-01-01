@@ -229,6 +229,14 @@ export function Clients() {
                   {c.name} <span className="format">{c.format.toUpperCase()}</span>
                 </h3>
                 <small title={c.path}>{c.path}</small>
+                {c.id === 'vscode-local' && (
+                  <small className="muted">
+                    {t(
+                      '旧版兼容，建议新配置使用上方 Copilot。',
+                      'Legacy editor format. Use Copilot for new configurations.',
+                    )}
+                  </small>
+                )}
                 {c.problem && <div className="error-text">{problem(c.problem, t)}</div>}
               </div>
               <div className="client-right">

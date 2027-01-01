@@ -151,6 +151,14 @@ if (win) {
   copyFileSync('packaging/linux/mcp-harbor.desktop', apps + '/mcp-harbor.desktop')
   execute('tar', ['-czf', release + '/' + prefix + '.tar.gz', '-C', stage, 'usr'])
   if (existsSync('/usr/bin/dpkg-deb')) {
+    const policy = stage + '/etc/apparmor.d'
+    mkdirSync(policy, { recursive: true })
+    copyFileSync('packaging/linux/mcp-harbor.apparmor', policy + '/mcp-harbor')
+    writeFileSync(meta + '/conffiles', '/etc/apparmor.d/mcp-harbor\n')
+    for (const file of ['postinst', 'prerm']) {
+      copyFileSync('packaging/linux/' + file, meta + '/' + file)
+      chmodSync(meta + '/' + file, 0o755)
+    }
     writeFileSync(
       meta + '/control',
       readFileSync('packaging/linux/control', 'utf8')

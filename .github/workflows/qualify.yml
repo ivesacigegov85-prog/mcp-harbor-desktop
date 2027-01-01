@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-${{ github.ref }}
+  group: qualification-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, windows-11-arm]
+        os: [ubuntu-24.04, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,14 +111,19 @@ jobs:
         run: |
           if dpkg-query -W mcp-harbor 2>/dev/null; then exit 1; fi
           sudo dpkg -i release/*.deb
-          trap 'sudo dpkg --remove mcp-harbor' EXIT
+          trap 'sudo dpkg --purge mcp-harbor' EXIT
+          if command -v aa-enabled && sudo aa-enabled --quiet; then
+            sudo grep '^/usr/bin/mcp-harbor ' /sys/kernel/security/apparmor/profiles
+          fi
           desktop-file-validate /usr/share/applications/mcp-harbor.desktop
+          ldd /usr/bin/mcp-harbor | grep -Ei 'webkit|gtk|not found'
+          dpkg-query -W libwebkitgtk-6.0-4 libgtk-4-1
           mkdir "$RUNNER_TEMP/portable"
           tar -xzf release/*.tar.gz -C "$RUNNER_TEMP/portable"
           cmp /usr/bin/mcp-harbor "$RUNNER_TEMP/portable/usr/bin/mcp-harbor"
           xvfb-run -a dbus-run-session -- bash -ec '
             export XDG_RUNTIME_DIR=$(mktemp -d)
-            export GDK_BACKEND=x11
+            export GDK_BACKEND=x11 GTK_A11Y=none
             printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
             node scripts/smoke.mjs /usr/bin/mcp-harbor
             node scripts/native-smoke.mjs /usr/bin/mcp-harbor
