@@ -1,7 +1,7 @@
-76c768cfb20b49309de0a5cf83400129bcd1b93d47d59dee8449165f1d468c60  MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
-dc9cdfe3ce3eb20de246eb7e7df748b9821604c67d5ce23ad839fbf38f7069a1  MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip
-96cab19a56479742ef50bd99e130644b3a2c7e15dc1215ae2384073a48a068ee  MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb
-2529a7929e341b5e3e888cef5940eb74c0269c2ffbb9436e580e2ee34cca3913  MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb
-96fb5051fc4a2ce4c82ae436204ce91091676573803ce752143f9159236b125a  MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip
-580be9c586e5a1a190dd7f24675b1b3e05b51b89f7a9bdaeeb4309e05a48c4b5  MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip
-6b87b945f06438ef80dc53192a5f81c302ff0b3796dee3e8bcf0ce4002b7bac3  MCP-Harbor-Desktop-0.3.0-source.zip
+61acfe3bb17c8e4f60590fea23462deec992eb7779eb7dec9a82f2e3cb352887  MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
+4504c16f35cfba8d2723053acf975596a508a9cd1cbbedb6757ea3d14269d4de  MCP-Harbor-Desktop-0.3.0-windows-x64-portable.zip
+4b889283481c202735af77013bc1ceb91db3549bfa0519d87073cbbeda5a6c5f  MCP-Harbor-Desktop-0.3.0-linux-x64-experimental.deb
+d5d0b0abe466b1585b4152d1982882a35544f83dc4c79810159745f120e8e6a3  MCP-Harbor-Desktop-0.3.0-linux-arm64-experimental.deb
+1558ba9590c72b5f4f4b71d70ea335201484401488cec69ac5355d0fa9f8ea21  MCP-Harbor-Desktop-0.3.0-macos-arm64-experimental.zip
+82a1fdb76eefe224b067234b6a6951642c69a6c133833de991e3999b0eee06da  MCP-Harbor-Desktop-0.3.0-macos-x64-experimental.zip
+bd2c24cb3161aa11b86cebdb662dbf81dc5443d32706f7b936e668678e5df0fc  MCP-Harbor-Desktop-0.3.0-source.zip
