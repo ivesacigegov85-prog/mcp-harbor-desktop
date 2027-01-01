@@ -53,7 +53,8 @@ jobs:
           curl.exe -fsSL --retry 2 -o $zip https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/VSCode-win32-x64-1.151.1.zip
           if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne '4e6ab3d7468ea9c0aeb743c81a38af44031605be9e410f62d6f830ed5e46d75a') { throw 'Code archive check failed' }
           [IO.Compression.ZipFile]::ExtractToDirectory($zip,$dest)
-          $env:HARBOR_QA_CODE_CLI = Join-Path $dest 'resources\app\out\cli.js'
+          $env:HARBOR_QA_CODE_CLI = Join-Path $dest '5333c1dd67\resources\app\out\cli.js'
+          if (!(Test-Path $env:HARBOR_QA_CODE_CLI -PathType Leaf)) { throw 'Missing VS Code entry point' }
           $env:HARBOR_QA_VSCODE_LOCAL = Join-Path $dest 'Code.exe'
           $env:HARBOR_QA_CLIENTS = 'vscode-local'
           go test -v -count=1 -timeout 180s -run '^TestRealClient$' ./internal/harbor
@@ -64,8 +65,7 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP 'Claude.nupkg'
           $dest = Join-Path $env:RUNNER_TEMP 'desktop'
           curl.exe -fsSL --retry 2 -o $zip https://downloads.claude.ai/releases/win32/x64/AnthropicClaude-20.12914.0-full.nupkg
-          if ($LASTEXITCODE -or (Get-FileHash $zip -Algorithm SHA1).Hash -ne 'F7B1580C17BAC46ACEE4C0DD7FDD71E7F156F1FD') { throw 'Claude archive check failed' }
-          (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne '8010224229BDB6BB3046BA31058B94BB3A135F574B94E5F91995D766F2E364E9') { throw 'Claude archive check failed' }
           [IO.Compression.ZipFile]::ExtractToDirectory($zip,$dest)
           $binary = Get-ChildItem -LiteralPath $dest -Recurse -File -Filter 'claude.exe' | Sort-Object Length -Descending | Select-Object -First 1
           if (!$binary) {throw 'Missing Claude Desktop'}

@@ -177,6 +177,7 @@ func TestSystemVault(t *testing.T) {
 		t.Skip("opt-in operating system credentials test")
 	}
 	root := t.TempDir()
+	home := os.Getenv("HOME")
 	for _, name := range []string{"APPDATA", "XDG_CONFIG_HOME", "HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "COPILOT_HOME"} {
 		t.Setenv(name, root)
 	}
@@ -186,11 +187,22 @@ func TestSystemVault(t *testing.T) {
 	if e != nil || !filepath.IsLocal(rel) || filepath.Base(dir) != Product {
 		t.Fatal("unscoped test path")
 	}
+	open, run := Open, RunLauncher
+	if runtime.GOOS == "darwin" {
+		// The security tool follows HOME when locating the user keychain.
+		// Point the app and its adapters at the fixture explicitly so we never
+		// create files in the system home or depend on an empty login keychain.
+		t.Setenv("HOME", home)
+		open = func() (*Hub, error) {
+			return newHub(dir, systemKeys{}, Adapters(root, filepath.Dir(dir), os.Getenv))
+		}
+		run = func(id string) error { return runLauncherAt(dir, id) }
+	}
 	k := "local-" + digest([]byte(filepath.Clean(dir)))[:24]
 	if _, e = keyring.Get(Product, k); e != keyring.ErrNotFound {
 		t.Fatal("temporary credential already present or keyring unavailable")
 	}
-	h, e := Open()
+	h, e := open()
 	check(t, e)
 	defer func() { check(t, keyring.Delete(Product, k)) }()
 	defer h.Close()
@@ -198,9 +210,9 @@ func TestSystemVault(t *testing.T) {
 	check(t, e)
 	s, e := h.Save(Server{Name: "Real launcher", Key: "launch", Transport: "stdio", Command: file, Args: []string{"--test-binding", "value"}, Vars: []Variable{{Name: "HARBOR_BIND_TEST", Value: "ephemeral"}}}, true)
 	check(t, e)
-	check(t, RunLauncher(s.ID))
+	check(t, run(s.ID))
 	h.Close()
-	reopened, e := Open()
+	reopened, e := open()
 	check(t, e)
 	defer reopened.Close()
 	state, e := reopened.View()
@@ -209,6 +221,6 @@ func TestSystemVault(t *testing.T) {
 	if bytes.Contains(raw, []byte("ephemeral")) || strings.Contains(string(encode(state)), "ephemeral") {
 		t.Fatal("plaintext credential")
 	}
-	check(t, RunLauncher(s.ID))
+	check(t, run(s.ID))
 	t.Log("Native credential round trip and --launch binding verified on", runtime.GOOS)
 }

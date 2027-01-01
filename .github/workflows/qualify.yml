@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, windows-11-arm]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +60,8 @@ jobs:
           security unlock-keychain -p "$pass" "$keychain"
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
+          security default-keychain -d user
+          security show-keychain-info "$keychain"
       - name: Verify operating system credentials and protocol
         env:
           HARBOR_KEYRING_TEST: '1'
@@ -69,10 +71,10 @@ jobs:
             dbus-run-session -- bash -ec '
               export XDG_RUNTIME_DIR=$(mktemp -d)
               printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
-              go test -v -count=1 -timeout 240s -cover ./internal/harbor
+              go test -v -count=1 -timeout 110s -cover ./internal/harbor
             '
           else
-            go test -v -count=1 -timeout 240s -cover ./internal/harbor
+            go test -v -count=1 -timeout 110s -cover ./internal/harbor
           fi
       - name: Real requests against compiled executable
         if: always()

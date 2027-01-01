@@ -190,6 +190,9 @@ func TestConflictsAndDrift(t *testing.T) {
 				continue
 			}
 			check(t, e)
+			if a.ID == "gemini" && trans == "sse" && (obj["type"] != "sse" || obj["url"] == nil) {
+				t.Fatal("Gemini CLI defaults untyped URLs to HTTP")
+			}
 			if a.ID == "gemini" && trans == "http" && obj["httpUrl"] == nil {
 				t.Fatal("wrong transport")
 			}

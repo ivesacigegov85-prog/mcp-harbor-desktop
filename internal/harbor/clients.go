@@ -67,6 +67,9 @@ func RunLauncher(id string) error {
 	if e != nil {
 		return e
 	}
+	return runLauncherAt(dir, id)
+}
+func runLauncherAt(dir, id string) error {
 	v, e := openVault(dir, systemKeys{})
 	if e != nil {
 		return e
@@ -152,7 +155,8 @@ func (a Adapter) entry(s Server) (Object, error) {
 	} else {
 		o["url"] = s.URL
 	}
-	if a.ID == "claude" || strings.HasPrefix(a.ID, "vscode") {
+	// Gemini CLI treats an untyped URL as Streamable HTTP, even on /sse.
+	if a.ID == "claude" || strings.HasPrefix(a.ID, "vscode") || (a.ID == "gemini" && s.Transport == "sse") {
 		o["type"] = s.Transport
 	}
 	if a.ID == "vscode" {
