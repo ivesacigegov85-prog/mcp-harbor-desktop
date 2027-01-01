@@ -119,7 +119,7 @@ else if (win) {
       // Use the normal NSIS handoff to a temporary copy. _?= would keep
       // the executable locked while the installer is still running.
       execute(uninstaller, ['/S'], opts)
-      for (let i = 0; i < 120 && existsSync(uninstaller); i++) await delay(125)
+      for (let i = 0; i < 240 && existsSync(uninstaller); i++) await delay(125)
       assert(!existsSync(uninstaller), 'The uninstaller did not remove itself')
     }
   }

@@ -632,6 +632,10 @@
 .client small {
   font-size: 11.5px;
 }
+.client small.client-support {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .client-right {
   flex: none;
   text-align: right;

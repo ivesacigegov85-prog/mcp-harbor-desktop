@@ -138,6 +138,15 @@ removed:
   ${EndIf}
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.txt"
+  ; The original process can hold a handle until the NSIS handoff exits.
+  StrCpy $1 0
+retry_self:
+  ClearErrors
   Delete "$INSTDIR\Uninstall.exe"
+  IfFileExists "$INSTDIR\Uninstall.exe" 0 self_removed
+  IntOp $1 $1 + 1
+  Sleep 250
+  IntCmp $1 20 locked retry_self locked
+self_removed:
   RMDir "$INSTDIR"
 SectionEnd

@@ -50,8 +50,23 @@ if ($Previous) {
     if ($LASTEXITCODE) { throw 'Old encrypted library did not open in the updated application' }
 }
 Invoke-HarborSetup $remove @('/S')
-if ((Test-Path -LiteralPath $registry) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $remove)) {
-  throw 'Per-user uninstall left a program file, shortcut, or registration'
+# NSIS hands off to an independent temporary uninstaller. The launcher
+# process can exit first. Observe the real postconditions with a deadline.
+$items = [ordered]@{
+    'registration' = $registry
+    'shortcut' = $shortcut
+    'program' = $exe
+    'uninstaller' = $remove
+    'license' = (Join-Path $target 'LICENSE.txt')
+    'notices' = (Join-Path $target 'THIRD-PARTY-NOTICES.txt')
 }
+$watch = [Diagnostics.Stopwatch]::StartNew()
+do {
+    $pending = @($items.Keys | Where-Object { Test-Path -LiteralPath $items[$_] })
+    if ($pending.Count -eq 0) { break }
+    Start-Sleep -Milliseconds 150
+} while ($watch.Elapsed.TotalSeconds -lt 30)
+if ($pending.Count -ne 0) { throw ('Uninstall left ' + ($pending -join ', ')) }
+Write-Output "All six uninstall checks passed after $($watch.ElapsedMilliseconds) ms"
 if ((Get-Content -LiteralPath $keep -Raw) -ne 'untouched') {throw 'Unrelated file was modified'}
 Write-Output "Per-user $firstVersion to $version, Start menu, registry, protocol and uninstall verified"

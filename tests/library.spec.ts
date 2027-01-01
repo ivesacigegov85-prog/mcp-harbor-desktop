@@ -52,7 +52,7 @@ test('discovery, wishlist and navigation work offline in both themes', async ({ 
   await expect(page.locator('.search-form input')).toBeVisible()
   await btn('Switch to English').click()
   await expect(btn('Wishlist')).toBeVisible()
-  await btn('Downloads and updates · Ctrl J').click()
+  await btn('Downloads and updates · ' + (process.platform === 'darwin' ? '⌘ J' : 'Ctrl J')).click()
   await expect(page.getByText('No managed packages yet')).toBeVisible()
   await page.keyboard.press('Escape')
   await btn('Wishlist').click()
