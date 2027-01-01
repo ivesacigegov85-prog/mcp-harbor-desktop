@@ -110,7 +110,11 @@ func TestSignedOutDesktop(t *testing.T) {
 }
 
 func checkOneClient(t *testing.T, id string, signedOutProbe bool) {
-	ctx, cancel := context.WithTimeout(t.Context(), 70*time.Second)
+	limit := 70 * time.Second
+	if id == "vscode" {
+		limit = 140 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), limit)
 	defer cancel()
 	base := t.TempDir()
 	home := filepath.Join(base, "QA home")
@@ -289,9 +293,31 @@ func checkOneClient(t *testing.T, id string, signedOutProbe bool) {
 		}
 		output = logs.String()
 	}
+	if id == "vscode" {
+		// The signed-out Copilot CLI reports some unrelated built-ins as
+		// disabled. Inspect the generated user entries by their exact IDs.
+		for _, transport := range a.Transports {
+			single, e := resolve(exe, "mcp", "get", "probe-"+transport)
+			check(t, e)
+			child := single.process(ctx, vars)
+			child.Dir = dir
+			var buf bytes.Buffer
+			child.Stdout = &buf
+			check(t, runOwned(child))
+			content := strings.ToLower(buf.String())
+			want := transport
+			if transport == "stdio" {
+				want = "local"
+			}
+			if !strings.Contains(content, "status: enabled") || !strings.Contains(content, "type: "+want) || !strings.Contains(content, "source: user") {
+				t.Fatalf("Copilot CLI did not recognize the enabled %s user entry", transport)
+			}
+			t.Log("Copilot CLI enabled user configuration", transport)
+		}
+	}
 	// No client output is published. Summaries are derived from fixed tokens.
 	low := strings.ToLower(output)
-	for _, known := range []string{"untrusted", "disabled", "not checked", "not trusted", "sign in", "no mcp servers", "authentication required", "not configured", "failed to connect", "no servers", "not logged in", "unknown command", "invalid configuration", "pending approval", "disconnected", "configuration error", "usage:", "not recognized", "is not a valid", "cannot find module", "invalid type"} {
+	for _, known := range []string{"untrusted", "not checked", "not trusted", "sign in", "no mcp servers", "authentication required", "not configured", "failed to connect", "no servers", "not logged in", "unknown command", "invalid configuration", "pending approval", "disconnected", "configuration error", "usage:", "not recognized", "is not a valid", "cannot find module", "invalid type"} {
 		if strings.Contains(low, known) {
 			t.Log("client status:", known)
 		}

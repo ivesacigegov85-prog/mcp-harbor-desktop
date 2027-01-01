@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
-import { type View, type Page, type Prefs, type Sample, type Server, type Report } from './api'
+import {
+  type View,
+  type Page,
+  type Prefs,
+  type Sample,
+  type Server,
+  type Report,
+  type InstallPlan,
+} from './api'
 import type { Translate } from './i18n'
 export interface Callout {
   title: string
@@ -36,4 +44,6 @@ export interface AppState {
   doctor: () => Promise<void>
   update: () => Promise<void>
   updating: boolean
+  install: (plan: InstallPlan) => Promise<void>
+  downloads: () => void
 }

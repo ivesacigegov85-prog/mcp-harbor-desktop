@@ -6,7 +6,7 @@ const { GIFEncoder, quantize, applyPalette } = require('gifenc')
 const { PNG } = require('pngjs')
 if (!process.argv.includes('--use-captures')) {
   process.env.HARBOR_CAPTURE = '1'
-  script('run', 'test:ui', 'ui.spec.ts')
+  script('run', 'test:ui', 'ui.spec.ts', 'library.spec.ts')
 }
 const dest = 'docs/media/'
 mkdirSync(dest, { recursive: true })
@@ -16,6 +16,8 @@ for (const [id, file] of [
   ['overview', 'overview-zh'],
   ['english', 'dark'],
   ['diagnostics', 'doctor'],
+  ['discover-1360', 'discover'],
+  ['discover-760-dark', 'discover-compact'],
 ]) {
   copyFileSync(path(id), dest + file + '.png')
 }
@@ -23,6 +25,7 @@ const gif = GIFEncoder()
 const frames = [
   'first',
   'start',
+  'discover',
   'servers',
   'input',
   'approval',

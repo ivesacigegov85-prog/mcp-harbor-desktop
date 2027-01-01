@@ -2,23 +2,41 @@ package harbor
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
-	"os"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
 )
 
+// npm accepts a single label or an array for operating system and CPU.
+type npmLabels []string
+
+func (v *npmLabels) UnmarshalJSON(raw []byte) error {
+	if len(raw) > 0 && raw[0] == '"' {
+		var label string
+		if err := json.Unmarshal(raw, &label); err != nil {
+			return err
+		}
+		*v = []string{label}
+		return nil
+	}
+	return json.Unmarshal(raw, (*[]string)(v))
+}
+
 type Requirements struct {
-	Source    string   `json:"source"`
-	Engine    string   `json:"engine"`
-	Platforms []string `json:"platforms"`
-	License   string   `json:"license"`
-	Latest    string   `json:"latest"`
+	Source        string   `json:"source"`
+	Engine        string   `json:"engine"`
+	Platforms     []string `json:"platforms"`
+	Architectures []string `json:"architectures"`
+	NpmEngine     string   `json:"npmEngine,omitempty"`
+	License       string   `json:"license"`
+	Latest        string   `json:"latest"`
 }
 type InstallPlan struct {
 	Token    string       `json:"token"`
@@ -48,10 +66,12 @@ func metadata(ctx context.Context, cli *http.Client, p Package, latest bool) (Re
 			Version string `json:"version"`
 			Engines struct {
 				Node string `json:"node"`
+				Npm  string `json:"npm"`
 			} `json:"engines"`
-			OS      []string `json:"os"`
-			License any      `json:"license"`
-			Bin     any      `json:"bin"`
+			OS      npmLabels `json:"os"`
+			CPU     npmLabels `json:"cpu"`
+			License any       `json:"license"`
+			Bin     any       `json:"bin"`
 		}
 		version := p.Version
 		if latest {
@@ -67,6 +87,8 @@ func metadata(ctx context.Context, cli *http.Client, p Package, latest bool) (Re
 		m.Latest = doc.Version
 		m.Engine = doc.Engines.Node
 		m.Platforms = doc.OS
+		m.Architectures = doc.CPU
+		m.NpmEngine = doc.Engines.Npm
 		m.License, _ = doc.License.(string)
 	case "pypi":
 		var doc struct {
@@ -140,8 +162,8 @@ func buildInstall(ctx context.Context, dir string, s Server, meta Requirements, 
 	switch p.Kind {
 	case "npm":
 		node := need("node")
-		need("npm")
-		if !fits(meta.Engine, node.Version) {
+		npm := need("npm")
+		if !fits(meta.Engine, node.Version) || !fits(meta.NpmEngine, npm.Version) {
 			plan.Issues = append(plan.Issues, "engine")
 		}
 		platform := runtime.GOOS
@@ -150,6 +172,9 @@ func buildInstall(ctx context.Context, dir string, s Server, meta Requirements, 
 		}
 		if !supportsOS(meta.Platforms, platform) {
 			plan.Issues = append(plan.Issues, "platform")
+		}
+		if len(meta.Architectures) > 0 && node.Available && (node.Arch == "" || !supportsOS(meta.Architectures, node.Arch)) {
+			plan.Issues = append(plan.Issues, "architecture")
 		}
 		add("npm", "install", "--prefix", root, "--registry=https://registry.npmjs.org/", "--ignore-scripts", "--no-audit", "--no-fund", "--omit=dev", "--engine-strict", "--save-exact", "--", p.Name+"@"+p.Version)
 	case "pypi":
@@ -191,6 +216,9 @@ func (h *Hub) Prepare(ctx context.Context, input Server) (InstallPlan, error) {
 	if input.Package == nil {
 		return empty, fail("package")
 	}
+	if input.ID == "" && len(d.active().Servers) >= 250 {
+		return empty, fail("limit")
+	}
 	if input.ID != "" {
 		old := d.active().server(input.ID)
 		if old == nil || old.Package == nil || old.Package.Name != input.Package.Name || old.Package.Kind != input.Package.Kind {
@@ -221,6 +249,9 @@ func (h *Hub) Prepare(ctx context.Context, input Server) (InstallPlan, error) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.closed || d.Active != h.d.Active || d.Revision != h.d.Revision {
+		return empty, fail("drift")
+	}
 	for k, v := range h.installs {
 		if now()-v.at > 300000 {
 			delete(h.installs, k)
@@ -239,7 +270,7 @@ func (h *Hub) Install(ctx context.Context, token string, approved bool) (Server,
 	h.mu.Lock()
 	task, ok := h.installs[token]
 	delete(h.installs, token)
-	if !ok || task.active != h.d.Active || now()-task.at > 300000 || task.revision != h.d.Revision {
+	if h.closed || !ok || task.active != h.d.Active || now()-task.at > 300000 || task.revision != h.d.Revision {
 		h.mu.Unlock()
 		return Server{}, fail("drift")
 	}
@@ -249,26 +280,40 @@ func (h *Hub) Install(ctx context.Context, token string, approved bool) (Server,
 		h.mu.Unlock()
 		return Server{}, fail("busy")
 	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	if h.cancelInstall == nil {
+		h.cancelInstall = map[string]context.CancelFunc{}
+	}
+	h.cancelInstall[token] = cancel
+	h.installGroup.Add(1)
 	h.busy[id] = true
 	h.mu.Unlock()
-	installed := false
+	installed, created := false, false
+	defer h.installGroup.Done()
+	defer cancel()
 	defer func() {
-		if !installed && cfg.Package.Kind != "oci" {
+		if !installed && created {
 			_ = cleanupPackage(h.v.path, id, cfg.Package.Slot)
 		}
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		delete(h.busy, id)
+		delete(h.cancelInstall, token)
 		if !installed && !h.closed {
-			h.v.log(id, "install", "error", "installFailed", 0)
+			if ctx.Err() == context.Canceled {
+				h.v.log(id, "cancelInstall", "info", "", 0)
+			} else {
+				h.v.log(id, "install", "error", "installFailed", 0)
+			}
 		}
 	}()
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
-	defer cancel()
 	if cfg.Package.Kind != "oci" {
-		if _, e := os.Lstat(task.plan.Folder); !os.IsNotExist(e) || os.MkdirAll(task.plan.Folder, 0700) != nil {
-			return Server{}, fail("storage")
+		// A collision must never remove a directory that was not created by
+		// this invocation, even when an installation is canceled.
+		if err := createPackageDir(h.v.path, cfg); err != nil {
+			return Server{}, err
 		}
+		created = true
 	}
 	for _, c := range task.plan.Commands {
 		cmd := c.process(ctx, nil)
@@ -276,27 +321,40 @@ func (h *Hub) Install(ctx context.Context, token string, approved bool) (Server,
 			cmd.Dir = task.plan.Folder
 		}
 		if e := runOwned(cmd); e != nil {
+			if ctx.Err() == context.Canceled {
+				return Server{}, fail("cancelled")
+			}
 			return Server{}, fail("installFailed")
 		}
+	}
+	if ctx.Err() == context.Canceled {
+		return Server{}, fail("cancelled")
 	}
 	if _, e := commandFor(cfg, h.v.path); e != nil {
 		return Server{}, e
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.closed || ctx.Err() == context.Canceled {
+		return Server{}, fail("cancelled")
+	}
+	if ctx.Err() != nil {
+		return Server{}, fail("installFailed")
+	}
+	delete(h.cancelInstall, token)
 	d := clone(h.d)
 	if d.Active != task.active {
 		return Server{}, fail("drift")
 	}
 	p := d.active()
+	if slices.ContainsFunc(p.Servers, func(s Server) bool { return s.ID != id && strings.EqualFold(s.Key, cfg.Key) }) {
+		return Server{}, fail("conflict")
+	}
 	if old := p.server(id); old != nil {
 		*old = cfg
 	} else {
 		if len(p.Servers) >= 250 {
 			return Server{}, fail("limit")
-		}
-		if slices.ContainsFunc(p.Servers, func(s Server) bool { return strings.EqualFold(s.Key, cfg.Key) }) {
-			return Server{}, fail("conflict")
 		}
 		p.Servers = append(p.Servers, cfg)
 	}
@@ -309,36 +367,69 @@ func (h *Hub) Install(ctx context.Context, token string, approved bool) (Server,
 	h.v.log(id, "install", "ok", cfg.Package.Kind, 0)
 	return cfg.display(), nil
 }
+
+// A token identifies one approved operation, never an arbitrary process.
+func (h *Hub) CancelInstall(token string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	cancel := h.cancelInstall[token]
+	if cancel == nil {
+		return fail("drift")
+	}
+	cancel()
+	return nil
+}
+
 func (h *Hub) Updates(ctx context.Context) map[string]string {
 	h.mu.Lock()
 	servers := clone(h.d.active().Servers)
+	h.updateEpoch++
+	epoch := h.updateEpoch
 	h.mu.Unlock()
 	problems := map[string]string{}
+	cli := publicClient()
+	var wg sync.WaitGroup
+	// Keep a small bound on registry traffic from large libraries.
+	slots := make(chan struct{}, 4)
 	for _, s := range servers {
-		if s.Package == nil {
+		if s.Package == nil || s.Package.Slot == "" || s.Review {
 			continue
 		}
-		m, e := metadata(ctx, publicClient(), *s.Package, true)
-		if e != nil {
-			problems[s.ID] = e.Error()
-			continue
+		if ctx.Err() != nil {
+			break
 		}
-		old, a := semver.NewVersion(s.Package.Version)
-		latest, b := semver.NewVersion(m.Latest)
-		if a != nil || b != nil {
-			problems[s.ID] = "manual"
-			continue
-		}
-		h.mu.Lock()
-		if current := h.d.active().server(s.ID); current != nil && current.signature() == s.signature() {
-			st := h.status[s.ID]
-			st.Update = ""
-			if latest.GreaterThan(old) {
-				st.Update = m.Latest
+		slots <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			update, issue := "", ""
+			m, err := metadata(ctx, cli, *s.Package, true)
+			if err != nil {
+				issue = err.Error()
+			} else {
+				old, a := semver.NewVersion(s.Package.Version)
+				latest, b := semver.NewVersion(m.Latest)
+				candidate := *s.Package
+				candidate.Version = m.Latest
+				if a != nil || b != nil || !candidate.valid() {
+					issue = "manual"
+				} else if latest.GreaterThan(old) {
+					update = m.Latest
+				}
 			}
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			current := h.d.active().server(s.ID)
+			if h.closed || epoch != h.updateEpoch || current == nil || current.signature() != s.signature() || current.Review {
+				return
+			}
+			st := h.status[s.ID]
+			st.Update, st.UpdateIssue, st.UpdateChecked = update, issue, now()
 			h.status[s.ID] = st
-		}
-		h.mu.Unlock()
+			if issue != "" {
+				problems[s.ID] = issue
+			}
+		})
 	}
+	wg.Wait()
 	return problems
 }

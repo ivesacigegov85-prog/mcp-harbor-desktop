@@ -11,34 +11,40 @@ import (
 )
 
 type Hub struct {
-	opened   sync.Once
-	mu       sync.Mutex
-	v        *vault
-	d        *Database
-	running  map[string]*session
-	status   map[string]Status
-	busy     map[string]bool
-	clients  []Adapter
-	closed   bool
-	installs map[string]prepared
-	sources  map[string]Registry
+	opened        sync.Once
+	cancelInstall map[string]context.CancelFunc
+	installGroup  sync.WaitGroup
+	updateEpoch   uint64
+	mu            sync.Mutex
+	v             *vault
+	d             *Database
+	running       map[string]*session
+	status        map[string]Status
+	busy          map[string]bool
+	clients       []Adapter
+	closed        bool
+	installs      map[string]prepared
+	sources       map[string]Registry
 }
 type Status struct {
-	State    string   `json:"state"`
-	Started  int64    `json:"started,omitempty"`
-	Checked  int64    `json:"checked,omitempty"`
-	Protocol string   `json:"protocol,omitempty"`
-	Version  string   `json:"version,omitempty"`
-	Error    string   `json:"error,omitempty"`
-	Errors   int      `json:"errors"`
-	Count    int      `json:"count"`
-	MS       int64    `json:"ms"`
-	PID      int32    `json:"pid,omitempty"`
-	CPU      *float64 `json:"cpu,omitempty"`
-	RSS      *uint64  `json:"rss,omitempty"`
-	Previous int64    `json:"previous,omitempty"`
-	Update   string   `json:"update,omitempty"`
-	Missing  []string `json:"missing,omitempty"`
+	State           string   `json:"state"`
+	Started         int64    `json:"started,omitempty"`
+	Checked         int64    `json:"checked,omitempty"`
+	Protocol        string   `json:"protocol,omitempty"`
+	Version         string   `json:"version,omitempty"`
+	Error           string   `json:"error,omitempty"`
+	Errors          int      `json:"errors"`
+	Count           int      `json:"count"`
+	MS              int64    `json:"ms"`
+	PID             int32    `json:"pid,omitempty"`
+	CPU             *float64 `json:"cpu,omitempty"`
+	RSS             *uint64  `json:"rss,omitempty"`
+	Previous        int64    `json:"previous,omitempty"`
+	Update          string   `json:"update,omitempty"`
+	UpdateIssue     string   `json:"updateIssue,omitempty"`
+	UpdateChecked   int64    `json:"updateChecked,omitempty"`
+	PreviousVersion string   `json:"previousVersion,omitempty"`
+	Missing         []string `json:"missing,omitempty"`
 }
 type View struct {
 	Version   string            `json:"version"`
@@ -78,12 +84,18 @@ func newHub(dir string, ks KeyStore, clients []Adapter) (*Hub, error) {
 }
 func (h *Hub) Close() {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if h.closed {
+		h.mu.Unlock()
 		return
 	}
 	h.closed = true
+	for _, cancel := range h.cancelInstall {
+		cancel()
+	}
+	clear(h.installs)
 	h.stopAll()
+	h.mu.Unlock()
+	h.installGroup.Wait()
 	h.v.db.Close()
 }
 func (h *Hub) preferences() Preferences { h.mu.Lock(); defer h.mu.Unlock(); return h.d.Prefs }
@@ -106,6 +118,11 @@ func (h *Hub) View() (View, error) {
 	result := View{Version: Version, Platform: platformID(), Active: h.d.Active, Prefs: h.d.Prefs, Profiles: []Profile{}, Snapshots: []Snapshot{}, Servers: []Server{}, Stats: map[string]Status{}}
 	for _, p := range h.d.Profiles {
 		p.Servers = nil
+		if p.ID != h.d.Active {
+			p.Saved = nil
+		} else {
+			p.Saved = slices.Clone(p.Saved)
+		}
 		result.Profiles = append(result.Profiles, p)
 	}
 	for _, s := range h.d.Snapshots {
@@ -125,6 +142,9 @@ func (h *Hub) View() (View, error) {
 		st.Missing = s.missing()
 		if prev := h.d.previous(s); prev != nil {
 			st.Previous = prev.When
+			if prev.Server.Package != nil {
+				st.PreviousVersion = prev.Server.Package.Version
+			}
 		}
 		if peer := h.running[s.ID]; peer != nil {
 			st.Started = peer.started

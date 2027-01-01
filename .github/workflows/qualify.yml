@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-11-arm]
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +38,10 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption'
           fi
-          if [[ "$RUNNER_OS" == "macOS" ]]; then sw_vers; fi
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            sw_vers
+            echo "MACOSX_DEPLOYMENT_TARGET=12.0" >> "$GITHUB_ENV"
+          fi
       - name: Linux webview and isolated Secret Service
         if: runner.os == 'Linux'
         run: |
@@ -58,6 +61,7 @@ jobs:
       - run: go mod download
       - run: go mod verify
       - run: pnpm desktop
+      - run: go vet ./...
       - name: Prepare an isolated runner keychain
         if: runner.os == 'macOS'
         shell: bash
@@ -81,16 +85,42 @@ jobs:
             dbus-run-session -- bash -ec '
               export XDG_RUNTIME_DIR=$(mktemp -d)
               printf "%s" "disposable" | gnome-keyring-daemon --unlock --components=secrets
-              go test -v -count=1 -timeout 110s -cover ./internal/harbor
+              go test -v -count=1 -timeout 360s -coverprofile=build/native.cover ./internal/harbor
             '
           else
-            go test -v -count=1 -timeout 110s -cover ./internal/harbor
+            go test -v -count=1 -timeout 360s -coverprofile=build/native.cover ./internal/harbor
           fi
+          go tool cover -func=build/native.cover | awk '/^total:/ { print; ok = $NF + 0 >= 80 } END { if (!ok) exit 1 }'
+      - name: Exercise local Docker with the bundled Toolbox
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          CGO_ENABLED: '0'
+          HARBOR_DOCKER_TEST: '1'
+        run: go test -count=1 -timeout 160s -v -run '^TestDockerToolbox$' ./internal/harbor
       - name: Inspect installer and portable archives
         if: runner.os == 'Windows'
         env:
           HARBOR_NATIVE_SMOKE: '1'
         run: pnpm smoke
+      - name: Retrieve the prior private Windows distribution
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.repository == 'ivesacigegov85-prog/mcp-harbor-desktop'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: f23fce80db0e872b34ecee4f9320f9e8cd2b3c34
+          path: build/previous
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe
+      - name: Verify per-user upgrade, registration and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $older = 'build/previous/MCP-Harbor-Desktop-0.3.0-windows-x64-setup.exe'
+          if ($env:RUNNER_ARCH -eq 'X64' -and $env:GITHUB_REPOSITORY -eq 'ivesacigegov85-prog/mcp-harbor-desktop') {
+            ./scripts/windows-upgrade.ps1 -Previous $older
+          } else {
+            ./scripts/windows-upgrade.ps1
+          }
       - name: Mount disk image and launch an installed application
         if: runner.os == 'macOS'
         shell: bash
@@ -100,9 +130,17 @@ jobs:
           mkdir -p "$mount" "$RUNNER_TEMP/Test Applications"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/*.dmg
           trap 'hdiutil detach "$mount"' EXIT
+          echo 'Checking disk image content'
+          ls -la "$mount"
           test -L "$mount/Applications"
+          test "$(readlink "$mount/Applications")" = /Applications
+          echo 'Installing application bundle'
           ditto "$mount/MCP Harbor Desktop.app" "$target"
-          codesign --verify --strict --deep "$target"
+          codesign --verbose=2 --verify --strict --deep "$target"
+          echo 'Checking minimum system version'
+          xcrun vtool -show-build "$target/Contents/MacOS/Harbor" | tee "$RUNNER_TEMP/build-info"
+          awk '/^ *cmd LC_(BUILD_VERSION|VERSION_MIN_MACOSX)/ { apple=1 } apple && ($1=="minos" || $1=="version") { print; ok=$2+0 <= 12; apple=0 } END { if (!ok) exit 1 }' "$RUNNER_TEMP/build-info"
+          echo 'Launching installed application'
           node scripts/smoke.mjs "$target/Contents/MacOS/Harbor"
           node scripts/native-smoke.mjs "$target/Contents/MacOS/Harbor"
       - name: Install, launch and remove Debian package
@@ -145,3 +183,13 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
+      - name: Exercise offline renderer workflows
+        if: matrix.os == 'macos-15' || matrix.os == 'windows-2025' || matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            pnpm exec playwright install --only-shell --with-deps chromium
+          else
+            pnpm exec playwright install --only-shell chromium
+          fi
+          pnpm run test:ui --reporter=list

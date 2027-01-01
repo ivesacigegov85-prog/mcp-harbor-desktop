@@ -19,6 +19,7 @@ type Runtime struct {
 	Name      string `json:"name"`
 	Path      string `json:"path"`
 	Version   string `json:"version"`
+	Arch      string `json:"arch,omitempty"`
 	Available bool   `json:"available"`
 }
 
@@ -96,7 +97,13 @@ func runOwned(cmd *exec.Cmd) error {
 }
 func probe(ctx context.Context, name string) Runtime {
 	result := Runtime{Name: name}
-	cmd, e := resolve(name, "--version")
+	args := []string{"--version"}
+	if name == "node" {
+		// npm evaluates cpu against the actual Node build. It may be an
+		// x64 process on an ARM machine. Never infer this from GOARCH.
+		args = []string{"--print", "process.version + ' ' + process.arch"}
+	}
+	cmd, e := resolve(name, args...)
 	if e != nil {
 		return result
 	}
@@ -113,6 +120,13 @@ func probe(ctx context.Context, name string) Runtime {
 		return result
 	}
 	ver := strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0])
+	if name == "node" {
+		version, arch, ok := strings.Cut(ver, " ")
+		if !ok || !keyRE.MatchString(arch) || !strings.HasPrefix(version, "v") {
+			return result
+		}
+		ver, result.Arch = version, arch
+	}
 	if !clean(ver, 155) || ver == "" {
 		return result
 	}

@@ -72,6 +72,9 @@ export interface Status {
   rss?: number
   previous?: number
   update?: string
+  updateIssue?: string
+  updateChecked?: number
+  previousVersion?: string
   missing?: string[]
 }
 export interface Event {
@@ -82,7 +85,9 @@ export interface Event {
   detail?: string
   ms?: number
 }
+export type Bookmark = { source: string; name: string }
 export interface Profile {
+  saved?: Bookmark[]
   id: string
   name: string
 }
@@ -101,7 +106,7 @@ export type View = {
   events: Event[]
   prefs: Prefs
 }
-export type Runtime = { name: string; version: string; path: string; available: boolean }
+export type Runtime = { name: string; version: string; arch?: string; path: string; available: boolean }
 export type Client = {
   id: string
   name: string
@@ -223,6 +228,8 @@ export type Requirements = {
   source: string
   engine: string
   platforms: string[]
+  architectures: string[]
+  npmEngine?: string
   license: string
   latest: string
 }
@@ -236,13 +243,17 @@ export type InstallPlan = {
   server: Server
 }
 export type Migration = {
+  saved?: Bookmark[]
   servers: Server[]
   name: string
   from: string
   checks: Record<string, string[]>
 }
 export type Sample = { at: number; cpu?: number; memory?: number }
-export const harness = document.querySelector<HTMLMetaElement>('meta[name="harbor-harness"]')?.content
+const harness =
+  import.meta.env.MODE === 'harness'
+    ? document.querySelector<HTMLMetaElement>('meta[name="harbor-harness"]')?.content
+    : undefined
 async function native<T>(name: string, ...args: unknown[]): Promise<T> {
   const { Call } = await import('@wailsio/runtime')
   return Call.ByName('main.Bridge.' + name, ...args)

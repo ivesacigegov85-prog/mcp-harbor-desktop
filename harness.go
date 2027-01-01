@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-//go:embed all:dist
+//go:embed all:build/renderer-test
 var web embed.FS
 
 func main() {
@@ -39,7 +39,7 @@ func main() {
 	defer hub.Close()
 	token := rand.Text()
 	addr := "127.0.0.1:39194"
-	assets, _ := fs.Sub(web, "dist")
+	assets, _ := fs.Sub(web, "build/renderer-test")
 	server := http.FileServerFS(assets)
 	index, _ := fs.ReadFile(assets, "index.html")
 	index = bytes.Replace(index, []byte("<head>"), []byte(`<head><meta name="harbor-harness" content="`+token+`">`), 1)

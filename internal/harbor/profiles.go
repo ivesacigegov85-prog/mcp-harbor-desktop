@@ -121,10 +121,11 @@ func (h *Hub) RestoreSnapshot(id string, apply bool) ([]Change, error) {
 }
 
 type Migration struct {
-	Format  string   `json:"format"`
-	From    string   `json:"from"`
-	Name    string   `json:"name"`
-	Servers []Server `json:"servers"`
+	Saved   []Bookmark `json:"saved,omitempty"`
+	Format  string     `json:"format"`
+	From    string     `json:"from"`
+	Name    string     `json:"name"`
+	Servers []Server   `json:"servers"`
 }
 
 // Exports are intentionally lossy. A variable that had any value must be
@@ -134,7 +135,7 @@ func (h *Hub) Export() ([]byte, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	p := h.d.active()
-	file := Migration{"mcp-harbor/1", platformID(), p.Name, []Server{}}
+	file := Migration{Format: "mcp-harbor/1", From: platformID(), Name: p.Name, Servers: []Server{}, Saved: slices.Clone(p.Saved)}
 	for _, s := range p.Servers {
 		if e := validate(s); e != nil {
 			return nil, e
@@ -173,9 +174,16 @@ func readMigration(b []byte) (Migration, error) {
 		return file, fail("limit")
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
+	if rejectDuplicates(dec, 0) != nil {
+		return Migration{}, fail("format")
+	}
+	dec = json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&file) != nil || dec.Decode(new(any)) != io.EOF || file.Format != "mcp-harbor/1" || !validLabel(file.Name) || !clean(file.From, 80) || file.Servers == nil || len(file.Servers) > 250 {
 		return Migration{}, fail("format")
+	}
+	if e := checkBookmarks(file.Saved); e != nil {
+		return Migration{}, e
 	}
 	keys := map[string]bool{}
 	for i := range file.Servers {
@@ -225,7 +233,7 @@ func (h *Hub) Import(b []byte, approved bool) (Migration, error) {
 		label = string([]rune(label)[:min(24, len([]rune(label)))]) + " · " + newID()[:5]
 	}
 	d.Active = newID()
-	d.Profiles = append(d.Profiles, Profile{d.Active, label, f.Servers})
+	d.Profiles = append(d.Profiles, Profile{ID: d.Active, Name: label, Servers: f.Servers, Saved: f.Saved})
 	if err := h.commit(d); err != nil {
 		return Migration{}, err
 	}

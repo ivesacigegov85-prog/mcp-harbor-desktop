@@ -23,7 +23,23 @@ function eventCount(file) {
   }
 }
 
-export async function checkDesktop(file) {
+// Only compare encrypted bytes in this disposable home. Never retrieve OS
+// credentials or print database contents.
+function catalog(file) {
+  if (!existsSync(file)) return null
+  let db
+  try {
+    db = new DatabaseSync(file, { readOnly: true })
+    const row = db.prepare("SELECT v FROM records WHERE k = 'catalog'").get()
+    return row?.v ? Buffer.from(row.v) : null
+  } catch {
+    return null
+  } finally {
+    db?.close()
+  }
+}
+
+export async function checkDesktop(file, previous) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true')
   assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
   const bin = resolve(file)
@@ -38,14 +54,35 @@ export async function checkDesktop(file) {
   const root = mac ? join(env.HOME, 'Library', 'Application Support') : env.XDG_CONFIG_HOME
   const db = join(root, 'MCP Harbor Desktop', 'harbor.db')
   assert(!existsSync(db), 'A clean runner account is required')
+  const flags = { env, cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] }
+  let original
+  if (previous) {
+    assert(win && process.arch === 'x64')
+    const old = spawn(resolve(previous), [], flags)
+    const end = once(old, 'exit')
+    try {
+      for (let i = 0; i < 90 && old.exitCode === null && !catalog(db); i++) await delay(300)
+      original = catalog(db)
+      assert(original && original.length > 32, 'Previous app did not create a catalog')
+      assert.equal(eventCount(db), 0, 'Unexpected activity in disposable 0.3.0 library')
+    } finally {
+      if (old.exitCode === null) old.kill()
+      await end
+      await delay(1500)
+    }
+  }
   for (let n = 1; n <= 2; n++) {
-    const flags = { env, cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] }
     const child = spawn(bin, [], flags)
     const end = once(child, 'exit')
     try {
       // First successful React view is acknowledged once per process by an
       // encrypted activity row. Count only. Never read the encryption key.
-      for (let i = 0; i < 120 && child.exitCode === null && child.signalCode === null && eventCount(db) < n; i++) await delay(500)
+      for (
+        let i = 0;
+        i < 120 && child.exitCode === null && child.signalCode === null && eventCount(db) < n;
+        i++
+      )
+        await delay(500)
       console.log(
         'Startup',
         n,
@@ -59,6 +96,7 @@ export async function checkDesktop(file) {
       assert.equal(child.signalCode, null, 'Desktop process terminated before opening the library')
       assert.equal(child.exitCode, null, 'Desktop process ended before opening the library')
       assert.equal(eventCount(db), n, 'Webview did not acknowledge the loaded library')
+      if (original) assert(original.equals(catalog(db)), 'Existing catalog was replaced')
       const second = spawnSync(bin, [], { ...flags, timeout: 18000 })
       assert.equal(second.status, 0, 'A second instance did not yield to the first')
       assert.equal(child.exitCode, null)
@@ -73,6 +111,7 @@ export async function checkDesktop(file) {
       await delay(1400)
     }
   }
+  if (original) console.log('Encrypted 0.3.0 catalog opened twice without replacement')
   console.log(
     'Native library ready, single-instance handoff and encrypted reopen verified',
     process.platform,
@@ -80,5 +119,5 @@ export async function checkDesktop(file) {
   )
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  await checkDesktop(process.argv[2])
+  await checkDesktop(process.argv[2], process.argv[3])
 }
